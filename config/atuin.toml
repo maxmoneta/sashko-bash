@@ -1,0 +1,11 @@
+# Installed by sashko-bash. History stays on this machine: sync needs an account, and none is set up.
+auto_sync = false
+update_check = false
+# Commands that look like they hold a password or token are not saved.
+secrets_filter = true
+# Enter puts the command on the prompt so you can read it first; it does not run it.
+enter_accept = false
+style = "compact"
+inline_height = 20
+# No extra key for resuming AI agent sessions.
+bind_ai_resume = false

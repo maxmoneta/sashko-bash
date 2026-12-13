@@ -1,0 +1,6 @@
+# zsh plugins, each pinned to one commit: name  repository  commit
+zsh-autosuggestions      https://github.com/zsh-users/zsh-autosuggestions         85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5
+zsh-syntax-highlighting  https://github.com/zsh-users/zsh-syntax-highlighting     0bfcb582e71d3abe604ce67bc0fe5a21f377507e
+zsh-completions          https://github.com/zsh-users/zsh-completions             cd09686037aaaaf5fa13f820d69461f98fa7b6fe
+fzf-tab                  https://github.com/Aloxaf/fzf-tab                        24105b15714bfec37989ed5c5b6e60f572253019
+you-should-use           https://github.com/MichaelAquilina/zsh-you-should-use    5f3d129864ee4505043d88c3486224f1d75b692e

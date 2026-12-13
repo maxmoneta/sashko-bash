@@ -1,0 +1,131 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Installed by sashko-bash as ~/.config/shell/prompt/plain.toml: the same information without
+# Nerd Font icons, for terminals whose font has none. Switch with `icons off`.
+palette = 'kit'
+
+format = """
+$username$hostname$directory$git_branch$git_status\
+$c$cpp$rust$golang$nodejs$php$java$kotlin$haskell$python\
+$docker_context$conda$pixi$time
+$character"""
+
+[username]
+show_always = true
+style_user = "bold color_orange"
+style_root = "bold color_red"
+format = '[$user]($style) '
+
+[hostname]
+ssh_only = true
+style = "color_orange"
+format = 'on [$hostname]($style) '
+
+[directory]
+style = "bold color_yellow"
+format = '[$path]($style) '
+truncation_length = 3
+truncation_symbol = ".../"
+
+[git_branch]
+symbol = ""
+style = "color_aqua"
+format = 'git:[$branch]($style) '
+
+[git_status]
+style = "color_red"
+format = '([\[$all_status$ahead_behind\]]($style) )'
+ahead = "+${count}"
+behind = "-${count}"
+diverged = "+${ahead_count}-${behind_count}"
+
+[time]
+disabled = false
+time_format = "%R"
+style = "color_info"
+format = '[$time]($style)'
+
+[character]
+success_symbol = '[>](bold color_green)'
+error_symbol = '[>](bold color_red)'
+vimcmd_symbol = '[<](bold color_green)'
+
+[c]
+symbol = ""
+style = "color_blue"
+format = 'c[( $version)]($style) '
+
+[cpp]
+symbol = ""
+style = "color_blue"
+format = 'c++[( $version)]($style) '
+
+[rust]
+symbol = ""
+style = "color_blue"
+format = 'rust[( $version)]($style) '
+
+[golang]
+symbol = ""
+style = "color_blue"
+format = 'go[( $version)]($style) '
+
+[nodejs]
+symbol = ""
+style = "color_blue"
+format = 'node[( $version)]($style) '
+
+[php]
+symbol = ""
+style = "color_blue"
+format = 'php[( $version)]($style) '
+
+[java]
+symbol = ""
+style = "color_blue"
+format = 'java[( $version)]($style) '
+
+[kotlin]
+symbol = ""
+style = "color_blue"
+format = 'kotlin[( $version)]($style) '
+
+[haskell]
+symbol = ""
+style = "color_blue"
+format = 'haskell[( $version)]($style) '
+
+[python]
+symbol = ""
+style = "color_blue"
+format = 'python[( $version)]($style) '
+
+[docker_context]
+symbol = ""
+style = "color_info"
+format = 'docker:[$context]($style) '
+
+[conda]
+symbol = ""
+style = "color_info"
+format = 'conda:[$environment]($style) '
+
+[pixi]
+symbol = ""
+style = "color_info"
+format = 'pixi:[$environment]($style) '
+
+# --- The colours; `theme` rewrites these lines. `on` is text on a coloured section, `fg` on a dark one.
+[palettes.kit]
+color_on = '#fbf1c7'
+color_fg = '#fbf1c7'
+color_bg1 = '#3c3836'
+color_bg3 = '#665c54'
+color_info = '#83a598'
+color_blue = '#458588'
+color_aqua = '#689d6a'
+color_green = '#98971a'
+color_orange = '#d65d0e'
+color_purple = '#b16286'
+color_red = '#cc241d'
+color_yellow = '#d79921'
