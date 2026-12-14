@@ -1,19 +1,174 @@
 # sashko-bash
 
-A ready-made terminal setup for macOS and Linux, on your laptop and on your servers. You get a
-clear prompt, searchable lists behind Tab and Ctrl-R, 15 colour themes that apply to every tool at
-once, AI from your prompt, and `helpme`, a menu of commands for when you forget one.
+**A simpler shell, and AI for your SSH.**
 
-zsh is the main shell. Bash gets the same prompt, commands and colours.
+- **Short commands** for the long ones you can never remember: `dcupd`, `glog`, `listening`.
+- **A few basic tools**, installed and set up for you: files, search, git, Docker.
+- **AI about any output.** Put `| ask` after a command, on your laptop or on a server over SSH.
+- **One word to remember.** `sashko` opens the menu of all of it.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
 ```
 
-![What the kit does: a prompt labelled with user, folder, git branch, language and time; the helpme menu; ask explaining why a container stops; Ctrl-R searching the history; and the prompt in five themes](docs/overview.png)
+The same on macOS and Linux, in zsh and bash. It asks before it changes anything, and one command
+undoes it.
 
-[Install](#install) · [What you get](#what-you-get) · [All commands](#all-commands) ·
-[Make it yours](#make-it-yours) · [Undo](#undo) · [Good to know](#good-to-know)
+![A simpler shell, and AI for your SSH. An SSH command that sends a server's log to ask, and the answer; a table of long commands and the short ones that replace them; and the sashko menu](docs/overview.png)
+
+[Short commands](#short-commands-for-long-ones) · [AI for your SSH](#ai-for-your-ssh) ·
+[The menu](#one-word-to-remember-sashko) · [Basic tools](#basic-tools-ready-to-use) ·
+[Install](#install) · [All commands](#all-commands) · [Make it yours](#make-it-yours) ·
+[Undo](#undo) · [Good to know](#good-to-know)
+
+## Short commands for long ones
+
+| Instead of | Type |
+|---|---|
+| `docker logs -f --tail 100 web` | `dlog web` |
+| `docker exec -it web sh` | `dsh web` |
+| `docker compose up -d` | `dcupd` |
+| `git log --oneline --decorate --graph` | `glog` |
+| `git commit --message "fix the door"` | `gcmsg "fix the door"` |
+| `tmux new-session -A -s work` | `tm work` |
+| `sudo lsof -i -P -n \| grep LISTEN` | `listening` |
+| `cd ~/code/clients/weather` | `z weather` |
+
+You don't have to learn them first. When you type a long command that has a short alias, the kit tells
+you. Some of them also help you choose:
+
+- **`proj`** lists your git projects; pick one and you are in its folder.
+- **`dsh`** lists the running containers; pick one and you have a shell in it. **`dlog`** does the
+  same for logs.
+- **`tm work`** opens the tmux session "work", or creates it. `tm` alone lets you pick.
+- **`y`** opens a file manager with previews. When you quit, you are in the folder you were looking at.
+- **`z web`** jumps to a folder you have been in before, by part of its name.
+
+`proj`, `dsh` and `dlog` also take part of a name, such as `dsh web`, and skip the list when only one
+matches.
+
+## AI for your SSH
+
+Put `| ask` and a question after any command. The AI reads what came back and answers.
+
+**From your laptop, about a server.** The server needs nothing new, not even this kit:
+
+```bash
+ssh garden tail -50 app.log | ask what went wrong
+```
+
+```bash
+ssh garden df -h | ask is any disk getting full
+```
+
+**Inside an SSH session.** Connect like this, and the [Ollama](https://ollama.com) on your laptop also
+answers on the server. It needs the kit on both, and no AI on the server:
+
+```bash
+ssh -R 11434:localhost:11434 garden
+```
+
+![On the laptop, an ssh command with -R. On the server, ask explains a log and says whether the disk is full, answered by the laptop's model](docs/ssh.png)
+
+To have it every time, add it to `~/.ssh/config` on your laptop. Then plain `ssh garden` is enough:
+
+```
+Host garden
+  RemoteForward 11434 localhost:11434
+```
+
+Do this only with servers you trust: while you are connected, other users of that server can use your
+Ollama too. If SSH says the forwarding failed, the server has an Ollama of its own, or you are already
+connected from another window.
+
+### Who answers
+
+| Type | What it does |
+|---|---|
+| `ask how do I unpack a tar.gz` | One question, one answer |
+| `docker logs web 2>&1 \| ask why does it restart` | About the text you pipe in. `2>&1` adds the error messages |
+| `ask --use` | Choose who answers |
+| `models` | Your Ollama models: chat, download, free memory, delete |
+| `agents` | Pick an installed coding agent, such as Claude Code or Codex, and open it in this folder |
+
+`ask` uses what you already have: a model in Ollama, or Claude Code, Codex or Gemini CLI with the
+account they are signed in to. The kit asks for no keys and stores none. The first time, you choose
+who answers, and nothing is sent before that.
+
+With Ollama, your text stays on your own machines. The other three send it to Anthropic, OpenAI
+or Google. Before that, `ask` hides what looks like a password or a key. It can't recognise every kind,
+so look at what you pipe in.
+
+Ollama can also run on another computer in your network. Put its address in `~/.zshrc.local`:
+
+```sh
+export OLLAMA_HOST=http://192.168.1.20:11434
+```
+
+## One word to remember: `sashko`
+
+![The sashko menu, with a search field and a list of commands](docs/menu.png)
+
+Type a few letters to search. Enter puts the command on your prompt, where you can finish it before
+you run it. It lists only what works on the machine you are on.
+
+| Type | What it does |
+|---|---|
+| `sashko` | The menu |
+| `sashko git` | Lists the commands that match a word |
+| `sashko start` | The tour: what to try first, then every command explained |
+| `sashko all` | Lists everything with explanations |
+
+`helpme` does the same, if that is easier to remember.
+
+![One page of the tour, with the file, keyboard and git commands explained](docs/tour.png)
+
+## Basic tools, ready to use
+
+The kit installs a small set of [programs](#the-programs) and sets them up to work together.
+
+### Lists instead of guessing
+
+![Tab after cd shows a list of folders, with a preview of the selected one](docs/tab.png)
+
+| Key | What it does |
+|---|---|
+| Tab | Searchable list of completions, with a preview of folders and files |
+| Ctrl-R | Search every command you have typed |
+| Ctrl-T | Pick a file and put its path on the prompt |
+| Alt-C | Pick a folder and go there |
+| Right arrow | Accept the grey suggestion that appears while you type |
+
+Commands are coloured as you type, so a mistyped name is visible before you press Enter. When you
+type something that has a shorter alias, the kit tells you.
+
+### A prompt that tells you where you are
+
+![A prompt with the folder and git branch, a file list with icons, and a coloured git diff](docs/prompt.png)
+
+It shows the system, user, folder, git branch and state, the language version of the project, and the
+time. The git and language sections appear only in folders that have them, and after a failed command
+the arrow turns red.
+
+### 15 themes for all tools together
+
+![The theme menu, with a preview of each theme](docs/themes.png)
+
+`theme` opens a menu with a preview, and `theme nord` switches directly. One choice recolours the
+prompt, the lists, `bat`, git diffs, `btop` and Ghostty.
+
+- **Dark:** gruvbox (the default), catppuccin, tokyonight, dracula, nord, onedark, rosepine,
+  everforest, kanagawa, solarized, monokai, github
+- **Light:** catppuccin-latte, solarized-light, github-light
+
+Your terminal's own background does not change, except in Ghostty. Choose the matching theme in its
+settings; `theme` tells you the name.
+
+### The same on every machine
+
+The kit works the same on a Mac and on Linux, with Intel and ARM processors. Where bash is the login
+shell, a login hands over to zsh, so you don't have to change your login shell. Scripts and
+`ssh host command` still run in bash.
 
 ## Install
 
@@ -37,8 +192,8 @@ git clone https://github.com/maxmoneta/sashko-bash.git ~/sashko-bash && ~/sashko
 ```
 
 **On a Mac**, the programs come from [Homebrew](https://brew.sh), so install that first. **On Linux**
-they go in `~/.local/bin`, and need no password. On a Linux
-without `apt`, such as Fedora, install `zsh`, `git` and `curl` yourself first.
+they go in `~/.local/bin`, and need no password. On a Linux without `apt`, such as Fedora, install
+`zsh`, `git` and `curl` yourself first.
 
 The installer explains each step and asks before it changes anything:
 
@@ -48,7 +203,7 @@ The installer explains each step and asks before it changes anything:
    before you say yes. On a new Ubuntu it first asks to install `zsh`, `git`, `curl`, `unzip` and
    `tmux` with `sudo`.
 3. **The install**, with a backup of every file it changes.
-4. **A tour** that explains every command, a page at a time. `helpme start` shows it again.
+4. **A tour** that explains every command, a page at a time. `sashko start` shows it again.
 
 Terminals that were already open keep the old setup. Open a new one, or type `exec zsh`.
 
@@ -86,108 +241,9 @@ curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh |
 
 Your theme, your icon choice and `~/.zshrc.local` stay as they are.
 
-## What you get
-
-### A menu of commands: `helpme`
-
-![The helpme menu, with a search field and a list of commands](docs/helpme.png)
-
-Type a few letters to search. Enter puts the command on your prompt, where you can finish it before
-you run it. It lists only what works on the machine you are on.
-
-| Type | What it does |
-|---|---|
-| `helpme` | The menu |
-| `helpme git` | Lists the commands that match a word |
-| `helpme start` | The tour: what to try first, then every command explained |
-| `helpme all` | Lists everything with explanations |
-
-`sashko` is a second name for `helpme`, so `sashko start` and `sashko git` work too.
-
-![One page of the tour, with the file, keyboard and git commands explained](docs/tour.png)
-
-### AI from your prompt
-
-| Type | What it does |
-|---|---|
-| `ask how do I unpack a tar.gz` | One question, one answer |
-| `docker logs web 2>&1 \| ask why does it restart` | The same, about the text you pipe in |
-| `ask --use` | Choose who answers |
-| `models` | Your [Ollama](https://ollama.com) models: chat, download, free memory, delete |
-| `agents` | Pick an installed coding agent, such as Claude Code or Codex, and open it in this folder |
-
-`ask` uses what you already have: a local Ollama model, or Claude Code, Codex or Gemini CLI with the
-account they are signed in to. The kit asks for no keys and stores none. The first time, you choose
-who answers, and nothing is sent before that.
-
-A local Ollama model keeps your question on your machine. The other three send it to Anthropic, OpenAI
-or Google. Before that, `ask` hides what looks like a password or a key. It can't recognise every kind,
-so look at what you pipe in.
-
-Ollama can also run on another computer. Put its address in `~/.zshrc.local`:
-
-```sh
-export OLLAMA_HOST=http://192.168.1.20:11434
-```
-
-### A prompt that tells you where you are
-
-![A prompt with the folder and git branch, a file list with icons, and a coloured git diff](docs/prompt.png)
-
-It shows the system, user, folder, git branch and state, the language version of the project, and the
-time. The git and language sections appear only in folders that have them, and after a failed command
-the arrow turns red.
-
-### Lists instead of guessing
-
-![Tab after cd shows a list of folders, with a preview of the selected one](docs/tab.png)
-
-| Key | What it does |
-|---|---|
-| Tab | Searchable list of completions, with a preview of folders and files |
-| Ctrl-R | Search every command you have typed |
-| Ctrl-T | Pick a file and put its path on the prompt |
-| Alt-C | Pick a folder and go there |
-| Right arrow | Accept the grey suggestion that appears while you type |
-
-Commands are coloured as you type, so a mistyped name is visible before you press Enter. When you
-type something that has a shorter alias, the kit tells you.
-
-### 15 themes for all tools together
-
-![The theme menu, with a preview of each theme](docs/themes.png)
-
-`theme` opens a menu with a preview, and `theme nord` switches directly. One choice recolours the
-prompt, the lists, `bat`, git diffs, `btop` and Ghostty.
-
-- **Dark:** gruvbox (the default), catppuccin, tokyonight, dracula, nord, onedark, rosepine,
-  everforest, kanagawa, solarized, monokai, github
-- **Light:** catppuccin-latte, solarized-light, github-light
-
-Your terminal's own background does not change, except in Ghostty. Choose the matching theme in its
-settings; `theme` tells you the name.
-
-### Shortcuts for daily work
-
-- **`proj`** lists your git projects; pick one and you are in its folder.
-- **`dsh`** lists the running containers; pick one and you have a shell in it. **`dlog`** does the
-  same for logs.
-- **`tm work`** opens the tmux session "work", or creates it. `tm` alone lets you pick.
-- **`y`** opens a file manager with previews. When you quit, you are in the folder you were looking at.
-- **`z web`** jumps to a folder you have been in before, by part of its name.
-
-`proj`, `dsh` and `dlog` also take part of a name, such as `dsh web`, and skip the list when only one
-matches.
-
-### The same on every machine
-
-The kit works the same on a Mac and on Linux, with Intel and ARM processors. Where bash is the login
-shell, a login hands over to zsh, so you don't have to change your login shell. Scripts and
-`ssh host command` still run in bash.
-
 ## All commands
 
-`helpme` shows the ones that work on your machine. Docker commands, for example, appear only where
+`sashko` shows the ones that work on your machine. Docker commands, for example, appear only where
 Docker is installed. The installer doesn't install `ncdu`, `mc`, `htop`, `lazydocker`, `sshm`, Ollama
 or the coding agents; they are listed if you have them.
 
@@ -267,9 +323,9 @@ or the coding agents; they are listed if you have them.
 | `tldr <command>` | Short examples for a command |
 | `reload` | Reload the shell after editing its config |
 | `venv` | Activate ./.venv in the current folder |
-| `sashko` / `help` | Same as helpme, for example: sashko start |
-| `helpme [word]` | Find a command; add a word to list the matches |
-| `helpme start` | A tour of everything in the kit |
+| `sashko [word]` | The menu of all commands; add a word to list the matches |
+| `sashko start` | A tour of everything in the kit |
+| `helpme` / `help` | The same as sashko |
 | `theme [name]` | Switch the colours of all tools; without a name, a menu with a preview |
 | `icons [on/off]` | Prompt with or without icons, for fonts that lack them |
 
@@ -308,7 +364,7 @@ The kit works without them, with fewer features. The installer offers the ones y
 | [direnv](https://direnv.net) | Settings that load when you enter a folder |
 | [atuin](https://atuin.sh) | Ctrl-R: searches your command history |
 | [delta](https://github.com/dandavison/delta) | Readable git diffs |
-| [gum](https://github.com/charmbracelet/gum) | The `helpme` menu |
+| [gum](https://github.com/charmbracelet/gum) | The `sashko` menu |
 | [tealdeer](https://github.com/tealdeer-rs/tealdeer) | `tldr`: short examples for any command |
 | [yazi](https://yazi-rs.github.io) | `y`: file manager with previews |
 | [btop](https://github.com/aristocratos/btop) | Shows what uses CPU and memory |
@@ -331,7 +387,7 @@ beside it. The zsh plugins are pinned to exact commits in [`plugins.txt`](plugin
 **Your own settings** go in `~/.zshrc.local`. The kit loads it on every start, and updates never
 change it.
 
-**Your own commands** can appear in `helpme`. Put a line like this above an alias in `~/.zshrc.local`:
+**Your own commands** can appear in the `sashko` menu. Put a line like this above an alias in `~/.zshrc.local`:
 
 ```sh
 # helpme: Work | deploy | deploy the current branch
@@ -380,7 +436,7 @@ Fedora 41.
 | `install.sh`, `guide.sh` | The installer, and the questions and explanations it shows |
 | `restore.sh` | Undoes an install |
 | `zsh/zshrc` | Becomes `~/.zshrc`: plugins, completion, history |
-| `shell/` | Aliases, `helpme`, `theme`, the AI commands, the bash setup, and one file per theme |
+| `shell/` | Aliases, the `sashko` menu, `theme`, the AI commands, the bash setup, and one file per theme |
 | `prompt/` | The prompt, with icons and without |
 | `config/` | Settings for Ghostty, git (delta) and atuin |
 | `plugins.txt`, `tools.txt` | The pinned zsh plugins and Linux programs |

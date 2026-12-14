@@ -41,14 +41,14 @@ _helpme_try() { # _helpme_try <program it needs> <what to type> <what happens>
 }
 _helpme_first() {
   printf '%sWhat you get%s\n' "$yellow" "$off"
-  _helpme_row "A clear prompt" "folder, git branch and time, in colour"
-  _helpme_try fzf "Lists" "Tab, Ctrl-R and others open a list: type to narrow it, Enter to choose"
-  _helpme_row "Colours" "15 themes that change all the tools together"
-  _helpme_row "AI" "ask a question, use local models, open a coding agent"
-  _helpme_row "helpme" "finds any of it again, when you forget a name"
+  _helpme_row "Short commands" "for long ones: glog, dlog, dcupd, listening"
+  _helpme_row "Basic tools" "files, search, git and Docker, ready to use"
+  _helpme_row "AI for your SSH" "put | ask after a command, here or on a server"
+  _helpme_row "sashko" "the menu of all of it, the one word to remember"
   printf '\n%sTry these first%s\n' "$yellow" "$off"
-  _helpme_try gum helpme "a menu of commands; Enter puts one on your prompt"
-  command -v gum >/dev/null 2>&1 || _helpme_row "helpme git" "the commands for git"
+  _helpme_try gum sashko "a menu of commands; Enter puts one on your prompt"
+  command -v gum >/dev/null 2>&1 || _helpme_row "sashko git" "the commands for git"
+  _helpme_try jq "df -h | ask full?" "AI reads the output; the first time you choose which AI"
   _helpme_try fzf "cd, space, Tab" "a list of folders"
   _helpme_try fzf Ctrl-R "type part of a command you used before"
   _helpme_try zsh "Right arrow" "accepts the grey text that appears while you type"
@@ -62,10 +62,10 @@ _helpme_last() {
   _helpme_row "~/.zshrc.local" "your own aliases and settings; updates never touch it"
   _helpme_row reload "use your changes right away"
   printf '\n%sFind things again%s\n' "$yellow" "$off"
-  _helpme_row helpme "the menu: type to search"
-  _helpme_row "helpme docker" "only the commands that match a word"
-  _helpme_row "helpme all" "every command in one list"
-  _helpme_row "helpme start" "this tour"
+  _helpme_row sashko "the menu: type to search"
+  _helpme_row "sashko docker" "only the commands that match a word"
+  _helpme_row "sashko all" "every command in one list"
+  _helpme_row "sashko start" "this tour"
 }
 # An explanation that is too long for the window goes on under itself.
 _helpme_wrap='function wrap(text, width,   i, n, word, line, out, count) {
@@ -158,7 +158,7 @@ _helpme_start() {
       esac
     done
   )
-  printf '%sThe tour again: helpme start. Everything in one list: helpme all%s\n' "$dim" "$off"
+  printf '%sThe tour again: sashko start. Everything in one list: sashko all%s\n' "$dim" "$off"
 }
 
 helpme() {

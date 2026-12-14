@@ -157,10 +157,10 @@ alias genpass='genkey'
 if [ -n "${ZSH_VERSION:-}" ]; then alias reload='exec zsh'; else alias reload='source ~/.bashrc'; fi
 # helpme: Shell | venv | activate ./.venv in the current folder
 alias venv='source .venv/bin/activate'
-# helpme: Shell | sashko / help | same as helpme, for example: sashko start
+# helpme: Shell | sashko [word] | the menu of all commands; add a word to list the matches
+# helpme: Shell | sashko start | a tour of everything in the kit
+# helpme: Shell | helpme / help | the same as sashko
 alias help='helpme' sashko='helpme'
-# helpme: Shell | helpme [word] | find a command; add a word to list the matches
-# helpme: Shell | helpme start | a tour of everything in the kit
 # helpme: Shell | theme [name] | switch the colours of all tools; without a name, a menu with a preview
 # helpme: Shell | icons [on/off] | prompt with or without icons, for fonts that lack them
 . "$HOME/.config/shell/helpme.sh"

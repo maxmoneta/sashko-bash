@@ -5,7 +5,8 @@
 # models           the models in Ollama: chat, download, free memory, delete
 # agents           pick an installed coding agent and open it in this folder
 #
-# Ollama can also run on another machine: put  export OLLAMA_HOST=http://<machine>:11434
+# On a server, the Ollama of your own computer can answer: ssh -R 11434:localhost:11434 <server>
+# It can also run on another machine: put  export OLLAMA_HOST=http://<machine>:11434
 # in ~/.zshrc.local.
 
 unalias ask models agents 2>/dev/null || true
@@ -42,8 +43,13 @@ _kit_ollama_up() { command -v jq >/dev/null 2>&1 && _kit_ollama version -m 4 >/d
 _kit_ollama_help() {
   if ! command -v jq >/dev/null 2>&1; then echo "This needs jq: install it with brew or apt." >&2; return; fi
   printf 'No Ollama answers at %s.\n' "$(_kit_ollama_url)" >&2
-  if command -v ollama >/dev/null 2>&1; then printf 'Start it with: ollama serve\n' >&2
+  if [ -n "${SSH_CONNECTION:-}" ]; then _kit_ssh_hint
+  elif command -v ollama >/dev/null 2>&1; then printf 'Start it with: ollama serve\n' >&2
   else printf 'Get it at https://ollama.com, or use one on another machine: set OLLAMA_HOST in ~/.zshrc.local.\n' >&2; fi
+}
+# On a server, the Ollama of your own computer can answer through the SSH connection.
+_kit_ssh_hint() {
+  printf 'To use the Ollama on your own computer, connect from there with: ssh -R 11434:localhost:11434 <this server>\n' >&2
 }
 # One line for each model: name, size, tab-separated.
 _kit_ollama_models() {
@@ -77,6 +83,7 @@ _kit_ask_use() { # _kit_ask_use [name]: saves who answers
   list=$(_kit_ask_services)
   if [ -z "$list" ]; then
     echo "Nobody to ask yet. Install Ollama (https://ollama.com), Claude Code, Codex or Gemini CLI." >&2
+    [ -z "${SSH_CONNECTION:-}" ] || _kit_ssh_hint
     return 1
   fi
   if [ -z "$name" ]; then

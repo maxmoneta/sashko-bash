@@ -1,6 +1,6 @@
 # ~/.zshrc - identical on every machine (installed by sashko-bash).
 # Machine-specific settings go in ~/.zshrc.local, which loads first.
-# Type `helpme` to find a command.
+# Type `sashko` to find a command.
 
 # A terminal this machine has no description of (Ghostty over SSH, for one) breaks colours and keys.
 case "${TERM:-dumb}" in

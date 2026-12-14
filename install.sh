@@ -352,7 +352,7 @@ install_kit() {
     say "Dry run: nothing was changed."
   else
     say "Done. Backup: $BACKUP"
-    [ -n "$GUIDE" ] || say "Open a new terminal, or type: exec zsh. Then: helpme start"
+    [ -n "$GUIDE" ] || say "Open a new terminal, or type: exec zsh. Then: sashko start"
   fi
   FINISHED=1
 }

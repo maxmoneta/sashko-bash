@@ -69,7 +69,7 @@ purpose() {
     direnv) echo "settings that load when you enter a folder" ;;
     atuin) echo "Ctrl-R: searches your command history" ;;
     delta) echo "readable git diffs" ;;
-    gum) echo "the helpme menu" ;;
+    gum) echo "the sashko menu" ;;
     tldr) echo "short examples for any command" ;;
     yazi) echo "y: file manager with previews" ;;
     btop) echo "shows what uses CPU and memory" ;;
@@ -85,12 +85,10 @@ guide_welcome() {
     text "" "It is already installed here, so this updates it." "You can also change your answers from last time."
   else
     heading "What you get"
-    row "A clear prompt" "folder, git branch and time, in colour"
-    row "Tab" "a searchable list instead of guessing names"
-    row "Ctrl-R" "finds any command you typed before"
-    row "helpme" "a menu of commands, for when you forget one"
-    row "theme" "changes the colours of all the tools together"
-    row "ask, models, agents" "AI from your prompt: Ollama, Claude, Codex, Gemini"
+    row "Short commands" "dcupd instead of docker compose up -d"
+    row "Basic tools" "files, search, git and Docker, ready to use"
+    row "AI for your SSH" "put | ask after a command, here or on a server"
+    row "sashko" "the menu of all of it, the one word to remember"
   fi
   heading "What happens now"
   row "1. Questions" "a few short ones, about a minute"
@@ -258,8 +256,8 @@ home_path() { case $1 in "$HOME"/*) printf '~%s\n' "${1#"$HOME"}" ;; *) printf '
 
 guide_finish() {
   heading "Your new shell is ready"
-  if ! command -v zsh >/dev/null; then text "Open a new terminal and type: helpme start"; return; fi
-  text "The tour explains every command, a page at a time. helpme start shows it again."
+  if ! command -v zsh >/dev/null; then text "Open a new terminal and type: sashko start"; return; fi
+  text "The tour explains every command, a page at a time." "Type ${cyan}sashko start${off} to see it again."
   menu 1 "Show me around" "Open the new shell" "Later, I'll open a new terminal"
   echo
   [ "$CHOICE" = 3 ] && return
