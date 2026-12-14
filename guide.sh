@@ -74,6 +74,7 @@ purpose() {
     yazi) echo "y: file manager with previews" ;;
     btop) echo "shows what uses CPU and memory" ;;
     lazygit) echo "full-screen git" ;;
+    jq) echo "reads the answers of Ollama for ask and models" ;;
     tmux) echo "tm: sessions that survive a disconnect" ;;
   esac
 }
@@ -89,12 +90,13 @@ guide_welcome() {
     row "Ctrl-R" "finds any command you typed before"
     row "helpme" "a menu of commands, for when you forget one"
     row "theme" "changes the colours of all the tools together"
+    row "ask, models, agents" "AI from your prompt: Ollama, Claude, Codex, Gemini"
   fi
   heading "What happens now"
   row "1. Questions" "a few short ones, about a minute"
   row "2. Your OK" "you see what will change, then say yes or no"
   row "3. Install" "a few minutes, depending on your connection"
-  row "4. First steps" "what to try in your new shell"
+  row "4. A tour" "every command, explained"
   echo
   text "Your files are backed up first, and one command puts them back."
   menu 1 "Start" "Quit"
@@ -255,12 +257,16 @@ guide_plan() {
 home_path() { case $1 in "$HOME"/*) printf '~%s\n' "${1#"$HOME"}" ;; *) printf '%s\n' "$1" ;; esac; }
 
 guide_finish() {
-  if ! command -v zsh >/dev/null; then bash -ic 'helpme start' 2>/dev/null; return; fi
-  zsh -ic 'helpme start' 2>/dev/null </dev/null
-  text "Your new shell is ready, and these steps stay on the screen above it."
-  menu 1 "Open it now" "Later, I'll open a new terminal"
-  if [ "$CHOICE" = 1 ]; then echo; trap - INT; cleanup; exec zsh -l; fi
+  heading "Your new shell is ready"
+  if ! command -v zsh >/dev/null; then text "Open a new terminal and type: helpme start"; return; fi
+  text "The tour explains every command, a page at a time. helpme start shows it again."
+  menu 1 "Show me around" "Open the new shell" "Later, I'll open a new terminal"
   echo
+  [ "$CHOICE" = 3 ] && return
+  trap - INT
+  cleanup
+  if [ "$CHOICE" = 1 ]; then zsh -ic 'helpme start' || true; fi
+  exec zsh -l
 }
 
 guide() {

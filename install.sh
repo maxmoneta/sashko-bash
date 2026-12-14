@@ -81,7 +81,7 @@ own_settings() {
   local line
   grep -E '^(alias |export |PATH=|path\+?=\(|eval "\$\(|(source|\.|\\\.) |\[\[? -[a-z] .*&& *(source|\\?\.) )' "$HOME/.zshrc" 2>/dev/null |
     grep -vE 'ZSH|oh-my-zsh|p10k|powerlevel|starship|zoxide|atuin|direnv|fzf|zsh-(auto|syntax|comp)|complet|/_|zshrc' |
-    grep -vE '^alias (-. )?(y|proj|dsh|dlog|tm|theme|icons|help|helpme|genkey|genbase64)=' |
+    grep -vE '^alias (-. )?(y|proj|dsh|dlog|tm|theme|icons|help|helpme|genkey|genbase64|ask|models|agents)=' |
     while IFS= read -r line; do
       # Part of a longer command does not parse on its own.
       if printf '%s\n' "$line" | zsh -fn 2>/dev/null && [ "${line%\\}" = "$line" ]; then printf '%s\n' "$line"; fi
@@ -122,7 +122,7 @@ choose() { # choose <theme or icons> <value>: saves an answer the way `theme` an
 }
 
 # Programs the kit uses, by command, and the ones --tools can add on this machine.
-PROGRAMS="starship fzf zoxide eza bat fd rg direnv atuin delta gum tldr yazi btop lazygit tmux"
+PROGRAMS="starship fzf zoxide eza bat fd rg direnv atuin delta gum tldr yazi btop lazygit tmux jq"
 installable() {
   local tool
   for tool in $PROGRAMS; do
@@ -260,7 +260,7 @@ install_kit() {
   choose theme "$THEME"
   choose icons "$ICONS"
   put zsh/zshrc .zshrc
-  for f in common.sh bash.sh helpme.sh theme.sh; do put "shell/$f" ".config/shell/$f"; done
+  for f in common.sh bash.sh helpme.sh theme.sh ai.sh; do put "shell/$f" ".config/shell/$f"; done
   for f in "$KIT"/shell/themes/*.sh; do put "shell/themes/${f##*/}" ".config/shell/themes/${f##*/}"; done
 
   # The prompt and Ghostty files carry the chosen theme, so compare them without that line.

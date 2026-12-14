@@ -3,13 +3,13 @@
 # helpme          pick a command from a searchable menu (plain list without gum)
 # helpme <word>   list the commands that match
 # helpme all      list everything
-# helpme start    first steps, shown after the install
+# helpme start    a tour: what you get, what to try, and every command explained
 
 # Prints "section|command|description" for what is available in this shell, sections together.
 _helpme_entries() {
   local idx section cmd desc need f
   set --
-  for f in "$HOME/.config/shell/common.sh" "$HOME/.zshrc.local" "$HOME/.bashrc.local"; do
+  for f in "$HOME/.config/shell/common.sh" "$HOME/.config/shell/ai.sh" "$HOME/.zshrc.local" "$HOME/.bashrc.local"; do
     [ -f "$f" ] && set -- "$@" "$f"
   done
   # Number each section by first appearance so entries from ~/.zshrc.local join their section.
@@ -32,44 +32,133 @@ _helpme_entries() {
   done
 }
 
-_helpme_start() {
-  local bold=$'\033[1m' yellow=$'\033[1;33m' cyan=$'\033[36m' dim=$'\033[2m' off=$'\033[0m' n=0 width
-  if ! [ -t 1 ]; then bold="" yellow="" cyan="" dim="" off=""; fi
-  _helpme_step() { # _helpme_step <program it needs> <what to type> <what happens>
-    command -v "$1" >/dev/null 2>&1 || return 0
-    n=$((n + 1))
-    printf '  %s. %s%-16s%s %s\n' "$n" "$cyan" "$2" "$off" "$3"
-  }
-  printf '\n%sFirst steps%s\n\n%sTry these now%s\n' "$bold" "$off" "$yellow" "$off"
-  _helpme_step gum helpme "a menu of commands: type to search, Enter puts one on your prompt"
-  command -v gum >/dev/null 2>&1 || _helpme_step sh helpme "the list of commands; helpme git shows the ones for git"
-  _helpme_step fzf "cd, space, Tab" "a list of folders: type to narrow it, Enter to choose"
-  _helpme_step fzf Ctrl-R "type part of a command you used before, Enter puts it on your prompt"
-  _helpme_step zsh "Right arrow" "accepts the grey text that appears while you type"
-  _helpme_step fd proj "pick one of your git projects and go there"
-  _helpme_step tldr "tldr tar" "short examples, for any command"
-  printf '\n%sEverything in the kit%s\n' "$yellow" "$off"
-  width=${COLUMNS:-0}
-  [ "$width" -ge 40 ] || width=80
-  # One paragraph for each section, wrapped at the window's width.
-  _helpme_entries | awk -F'|' -v width="$width" -v cyan="$cyan" -v off="$off" '
-    function flush() { if (line != "") print line off; line = "" }
-    {
-      name = $2
-      sub(/ *[<[].*$/, "", name); sub(/ "msg"$/, "", name); gsub(/ \/ /, ", ", name)
-      if ($1 != last) { flush(); last = $1; line = sprintf("  %-9s ", $1) cyan; used = 12; first = 1 }
-      if (!first && used + length(name) + 2 > width - 1) { flush(); line = sprintf("%12s", "") cyan; used = 12; first = 1 }
-      if (!first) { line = line ", "; used += 2 }
-      line = line name; used += length(name); first = 0
+# The tour. Each page is printed by _helpme_page; in a terminal you turn the pages with the keys,
+# and in a pipe they follow each other.
+_helpme_row() { printf '  %s%-20s%s %s\n' "$cyan" "$1" "$off" "$2"; }
+_helpme_try() { # _helpme_try <program it needs> <what to type> <what happens>
+  command -v "$1" >/dev/null 2>&1 && _helpme_row "$2" "$3"
+  return 0
+}
+_helpme_first() {
+  printf '%sWhat you get%s\n' "$yellow" "$off"
+  _helpme_row "A clear prompt" "folder, git branch and time, in colour"
+  _helpme_try fzf "Lists" "Tab, Ctrl-R and others open a list: type to narrow it, Enter to choose"
+  _helpme_row "Colours" "15 themes that change all the tools together"
+  _helpme_row "AI" "ask a question, use local models, open a coding agent"
+  _helpme_row "helpme" "finds any of it again, when you forget a name"
+  printf '\n%sTry these first%s\n' "$yellow" "$off"
+  _helpme_try gum helpme "a menu of commands; Enter puts one on your prompt"
+  command -v gum >/dev/null 2>&1 || _helpme_row "helpme git" "the commands for git"
+  _helpme_try fzf "cd, space, Tab" "a list of folders"
+  _helpme_try fzf Ctrl-R "type part of a command you used before"
+  _helpme_try zsh "Right arrow" "accepts the grey text that appears while you type"
+  _helpme_try fd proj "pick one of your git projects and go there"
+  _helpme_try tldr "tldr tar" "short examples, for any command"
+}
+_helpme_last() {
+  printf '%sMake it yours%s\n' "$yellow" "$off"
+  _helpme_row theme "pick your colours, with a preview"
+  _helpme_row "icons off" "if you see boxes instead of small pictures in the prompt"
+  _helpme_row "~/.zshrc.local" "your own aliases and settings; updates never touch it"
+  _helpme_row reload "use your changes right away"
+  printf '\n%sFind things again%s\n' "$yellow" "$off"
+  _helpme_row helpme "the menu: type to search"
+  _helpme_row "helpme docker" "only the commands that match a word"
+  _helpme_row "helpme all" "every command in one list"
+  _helpme_row "helpme start" "this tour"
+}
+# An explanation that is too long for the window goes on under itself.
+_helpme_wrap='function wrap(text, width,   i, n, word, line, out, count) {
+    n = split(text, word, " "); out = ""; line = word[1]; count = 1
+    for (i = 2; i <= n; i++) {
+      if (length(line) + 1 + length(word[i]) > width) { out = out line "\n" sprintf("%23s", ""); line = word[i]; count++ }
+      else line = line " " word[i]
     }
-    END { flush() }'
-  printf '  %shelpme docker explains one section, helpme all explains everything%s\n' "$dim" "$off"
-  printf '\n%sMake it yours%s\n' "$yellow" "$off"
-  printf '  %s%-19s%s %s\n' "$cyan" theme "$off" "fifteen colour themes, with a preview" \
-    "$cyan" "~/.zshrc.local" "$off" "your own aliases and settings; updates never touch it" \
-    "$cyan" reload "$off" "use your changes right away"
-  printf '\n%sSee this again: helpme start%s\n\n' "$dim" "$off"
-  unset -f _helpme_step
+    wrapped = out line
+    return count
+  }'
+# Prints the sections that are numbered <from> to <to>, with every command explained.
+_helpme_sections() { # _helpme_sections <from> <to> <columns>; reads the entries
+  awk -F'|' -v from="$1" -v to="$2" -v width="$(($3 - 24))" -v yellow="$yellow" -v cyan="$cyan" -v off="$off" "$_helpme_wrap"'
+    $1 != last { last = $1; n++; if (n > from && n <= to) print ""; if (n >= from && n <= to) print yellow $1 off }
+    n >= from && n <= to { wrap($3, width); printf "  %s%-20s%s %s\n", cyan, $2, off, wrapped }'
+}
+# Puts as many sections on a page as the window has room for: one "from to" line for each page.
+_helpme_layout() { # _helpme_layout <rows> <columns>; reads the entries
+  awk -F'|' -v rows="$1" -v width="$(($2 - 24))" "$_helpme_wrap"'
+    $1 != last { last = $1; size[++n] = 2 }
+    { size[n] += wrap($3, width) }
+    END {
+      from = 1
+      for (i = 1; i <= n; i++) {
+        if (i > from && used + size[i] > rows) { print from, i - 1; from = i; used = 0 }
+        used += size[i]
+      }
+      if (n) print from, n
+    }'
+}
+_helpme_page() { # _helpme_page <number> <pages> <entries> <layout> <columns>
+  if [ "$1" = 1 ]; then _helpme_first
+  elif [ "$1" = "$2" ]; then _helpme_last
+  else
+    set -- $(printf '%s\n' "$4" | sed -n "$(($1 - 1))p" | sed 's/ /\
+/') "$3" "$5"
+    printf '%s\n' "$3" | _helpme_sections "$1" "$2" "$4"
+  fi
+}
+_helpme_key() { # leaves the key in $key; arrows arrive as three characters
+  local rest=""
+  if [ -n "${ZSH_VERSION:-}" ]; then
+    read -rsk1 key || return 1
+    [ "$key" = $'\033' ] && read -rsk2 -t 0.2 rest
+  else
+    IFS= read -rsn1 key || return 1
+    [ "$key" = $'\033' ] && read -rsn2 -t 1 rest
+  fi
+  case $key in $'\n' | $'\r') key="" ;; $'\033') key="esc$rest" ;; esac
+  return 0
+}
+_helpme_start() {
+  local bold=$'\033[1m' yellow=$'\033[1;33m' cyan=$'\033[36m' dim=$'\033[2m' off=$'\033[0m'
+  local entries layout pages at=1 rows columns key
+  entries=$(_helpme_entries)
+  if ! [ -t 0 ] || ! [ -t 1 ]; then
+    [ -t 1 ] || bold="" yellow="" cyan="" dim="" off=""
+    _helpme_first
+    printf '\n%sEvery command%s\n\n' "$bold" "$off"
+    printf '%s\n' "$entries" | _helpme_sections 1 99 "${COLUMNS:-100}"
+    echo
+    _helpme_last
+    return 0
+  fi
+  # On a screen of its own, so that what was in the window comes back. In a subshell, so that
+  # Ctrl-C closes the tour and nothing else.
+  (
+    trap 'printf "\033[?25h\033[?1049l"' EXIT
+    trap 'exit 0' INT TERM
+    trap : WINCH
+    printf '\033[?1049h\033[?25l'
+    while :; do
+      rows=$(stty size 2>/dev/null)
+      columns=${rows#* } rows=${rows% *}
+      [ "${rows:-0}" -gt 0 ] || rows=24
+      [ "${columns:-0}" -gt 0 ] || columns=80
+      layout=$(printf '%s\n' "$entries" | _helpme_layout $((rows - 4)) "$columns")
+      pages=$(($(printf '%s\n' "$layout" | grep -c .) + 2))
+      [ "$at" -le "$pages" ] || at=$pages
+      printf '\033[H\033[2J%sWelcome to your shell%s  %s%d of %d%s\n\n' "$bold" "$off" "$dim" "$at" "$pages" "$off"
+      _helpme_page "$at" "$pages" "$entries" "$layout" "$columns"
+      if [ "$at" = "$pages" ]; then key="Enter closes"; else key="Enter for the next page"; fi
+      printf '\n%s%s, b goes back, q closes%s' "$dim" "$key" "$off"
+      _helpme_key || exit 0
+      case $key in
+        "" | " " | n | j | l | 'esc[C' | 'esc[B' | 'escOC' | 'escOB' | 'esc[6~') [ "$at" -lt "$pages" ] || exit 0; at=$((at + 1)) ;;
+        b | p | k | h | 'esc[D' | 'esc[A' | 'escOD' | 'escOA') [ "$at" = 1 ] || at=$((at - 1)) ;;
+        q | Q | esc) exit 0 ;;
+      esac
+    done
+  )
+  printf '%sThe tour again: helpme start. Everything in one list: helpme all%s\n' "$dim" "$off"
 }
 
 helpme() {

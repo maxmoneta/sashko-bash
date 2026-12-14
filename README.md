@@ -2,7 +2,7 @@
 
 A ready-made terminal setup for macOS and Ubuntu, on your laptop and on your servers. You get a
 clear prompt, searchable lists behind Tab and Ctrl-R, 15 colour themes that apply to every tool at
-once, and `helpme`, a menu of commands for when you forget one.
+once, AI from your prompt, and `helpme`, a menu of commands for when you forget one.
 
 zsh is the main shell. Bash gets the same prompt, commands and colours.
 
@@ -29,7 +29,7 @@ The installer explains each step and asks before it changes anything:
    before you say yes. On a new Ubuntu it first asks to install `zsh`, `git`, `curl`, `unzip` and
    `tmux` with `sudo`.
 3. **The install**, with a backup of every file it changes.
-4. **First steps** to try in your new shell. `helpme start` shows them again.
+4. **A tour** that explains every command, a page at a time. `helpme start` shows it again.
 
 Terminals that were already open keep the old setup. Open a new one, or type `exec zsh`.
 
@@ -76,8 +76,34 @@ you run it. It lists only what works on the machine you are on.
 |---|---|
 | `helpme` | The menu |
 | `helpme git` | Lists the commands that match a word |
-| `helpme start` | First steps, and every command on one page |
+| `helpme start` | The tour: what to try first, then every command explained |
 | `helpme all` | Lists everything with explanations |
+
+![One page of the tour, with the file, keyboard and git commands explained](docs/tour.png)
+
+### AI from your prompt
+
+| Type | What it does |
+|---|---|
+| `ask how do I unpack a tar.gz` | One question, one answer |
+| `docker logs web 2>&1 \| ask why does it restart` | The same, about the text you pipe in |
+| `ask --use` | Choose who answers |
+| `models` | Your [Ollama](https://ollama.com) models: chat, download, free memory, delete |
+| `agents` | Pick an installed coding agent, such as Claude Code or Codex, and open it in this folder |
+
+`ask` uses what you already have: a local Ollama model, or Claude Code, Codex or Gemini CLI with the
+account they are signed in to. The kit asks for no keys and stores none. The first time, you choose
+who answers, and nothing is sent before that.
+
+A local Ollama model keeps your question on your machine. The other three send it to Anthropic, OpenAI
+or Google. Before that, `ask` hides what looks like a password or a key. It can't recognise every kind,
+so look at what you pipe in.
+
+Ollama can also run on another computer. Put its address in `~/.zshrc.local`:
+
+```sh
+export OLLAMA_HOST=http://192.168.1.20:11434
+```
 
 ### A prompt that tells you where you are
 
@@ -135,8 +161,8 @@ shell, a login hands over to zsh, so you don't have to change your login shell. 
 ## All commands
 
 `helpme` shows the ones that work on your machine. Docker commands, for example, appear only where
-Docker is installed. The installer doesn't install `ncdu`, `mc`, `htop`, `lazydocker` or `sshm`; they
-are listed if you have them.
+Docker is installed. The installer doesn't install `ncdu`, `mc`, `htop`, `lazydocker`, `sshm`, Ollama
+or the coding agents; they are listed if you have them.
 
 **Files**
 
@@ -216,9 +242,28 @@ are listed if you have them.
 | `venv` | Activate ./.venv in the current folder |
 | `help [word]` | Same as helpme |
 | `helpme [word]` | Find a command; add a word to list the matches |
-| `helpme start` | First steps: what to try in a new shell |
+| `helpme start` | A tour of everything in the kit |
 | `theme [name]` | Switch the colours of all tools; without a name, a menu with a preview |
 | `icons [on/off]` | Prompt with or without icons, for fonts that lack them |
+
+**AI**
+
+| Type | What it does |
+|---|---|
+| `ask <question>` | Answer a question; piped text goes along with it |
+| `ask` | Type the question on a line of its own, where ' and " are safe |
+| `ask --use` | Choose who answers: an Ollama model, Claude, Codex or Gemini |
+| `models` | Ollama models: chat, download, free memory, delete |
+| `agents [name]` | Pick an installed coding agent and open it in this folder |
+| `ollama run <model>` | Chat with a local model |
+| `ollama ps` | Models in memory now |
+| `claude` | Claude Code, a coding agent |
+| `claude -c` | Continue your last Claude Code conversation in this folder |
+| `codex` | Codex, OpenAI's coding agent |
+| `codex resume` | Continue an earlier Codex conversation |
+| `gemini` | Gemini CLI, Google's coding agent |
+| `opencode` | OpenCode, a coding agent for many models |
+| `aider` | Aider, pair programming that commits to git |
 
 ## The programs
 
@@ -241,6 +286,7 @@ The kit works without them, with fewer features. The installer offers the ones y
 | [yazi](https://yazi-rs.github.io) | `y`: file manager with previews |
 | [btop](https://github.com/aristocratos/btop) | Shows what uses CPU and memory |
 | [lazygit](https://github.com/jesseduffield/lazygit) | Full-screen git |
+| [jq](https://jqlang.org) | `ask` and `models`: reads Ollama's answers |
 | [tmux](https://github.com/tmux/tmux) | `tm`: sessions that survive a disconnect |
 
 **On Ubuntu** they go in `~/.local/bin`, for your user only, without `sudo`. Each is pinned to one
@@ -306,7 +352,7 @@ install `zsh`, `git` and `curl` yourself first.
 | `install.sh`, `guide.sh` | The installer, and the questions and explanations it shows |
 | `restore.sh` | Undoes an install |
 | `zsh/zshrc` | Becomes `~/.zshrc`: plugins, completion, history |
-| `shell/` | Aliases, `helpme`, `theme`, the bash setup, and one file per theme |
+| `shell/` | Aliases, `helpme`, `theme`, the AI commands, the bash setup, and one file per theme |
 | `prompt/` | The prompt, with icons and without |
 | `config/` | Settings for Ghostty, git (delta) and atuin |
 | `plugins.txt`, `tools.txt` | The pinned zsh plugins and Linux programs |

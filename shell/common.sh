@@ -160,8 +160,9 @@ alias venv='source .venv/bin/activate'
 # helpme: Shell | help [word] | same as helpme
 alias help='helpme'
 # helpme: Shell | helpme [word] | find a command; add a word to list the matches
-# helpme: Shell | helpme start | first steps: what to try in a new shell
+# helpme: Shell | helpme start | a tour of everything in the kit
 # helpme: Shell | theme [name] | switch the colours of all tools; without a name, a menu with a preview
 # helpme: Shell | icons [on/off] | prompt with or without icons, for fonts that lack them
 . "$HOME/.config/shell/helpme.sh"
 . "$HOME/.config/shell/theme.sh"
+. "$HOME/.config/shell/ai.sh"
