@@ -1,25 +1,44 @@
 # sashko-bash
 
-A ready-made terminal setup for macOS and Ubuntu, on your laptop and on your servers. You get a
+A ready-made terminal setup for macOS and Linux, on your laptop and on your servers. You get a
 clear prompt, searchable lists behind Tab and Ctrl-R, 15 colour themes that apply to every tool at
 once, AI from your prompt, and `helpme`, a menu of commands for when you forget one.
 
 zsh is the main shell. Bash gets the same prompt, commands and colours.
 
-![A prompt with the folder and git branch, a file list with icons, and a coloured git diff](docs/prompt.png)
+```bash
+curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
+```
+
+![What the kit does: a prompt labelled with user, folder, git branch, language and time; the helpme menu; ask explaining why a container stops; Ctrl-R searching the history; and the prompt in five themes](docs/overview.png)
 
 [Install](#install) · [What you get](#what-you-get) · [All commands](#all-commands) ·
 [Make it yours](#make-it-yours) · [Undo](#undo) · [Good to know](#good-to-know)
 
 ## Install
 
-```bash
-git clone https://github.com/maxmoneta/sashko-bash.git ~/sashko-bash
-```
+One command, the same on macOS and Linux. Type it again later to update.
 
 ```bash
-~/sashko-bash/install.sh
+curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
 ```
+
+On a Linux that has `wget` but not `curl`:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
+```
+
+It puts the kit in `~/sashko-bash` and starts the installer. To read it first, see [get.sh](get.sh),
+or clone the repository and run `install.sh` yourself:
+
+```bash
+git clone https://github.com/maxmoneta/sashko-bash.git ~/sashko-bash && ~/sashko-bash/install.sh
+```
+
+**On a Mac**, the programs come from [Homebrew](https://brew.sh), so install that first. **On Linux**
+they go in `~/.local/bin`, and need no password. On a Linux
+without `apt`, such as Fedora, install `zsh`, `git` and `curl` yourself first.
 
 The installer explains each step and asks before it changes anything:
 
@@ -47,18 +66,22 @@ prompt then shows the same information without them.
 
 ### Servers and scripts
 
-With an option, or without a terminal, the installer asks nothing:
+With an option, or without a terminal, the installer asks nothing. This installs everything:
 
-| Command | What it does |
+```bash
+curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash -s -- --tools
+```
+
+| Option | What it does |
 |---|---|
-| `install.sh --yes` | Installs the kit and lists the programs that are missing |
-| `install.sh --tools` | Installs the missing programs too |
-| `install.sh --dry-run` | Shows what would change; add `--tools` to include the programs |
+| `--yes` | Installs the kit and lists the programs that are missing |
+| `--tools` | Installs the missing programs too |
+| `--dry-run` | Shows what would change; add `--tools` to include the programs |
 
 ### Update
 
 ```bash
-git -C ~/sashko-bash pull && ~/sashko-bash/install.sh
+curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
 ```
 
 Your theme, your icon choice and `~/.zshrc.local` stay as they are.
@@ -107,6 +130,8 @@ export OLLAMA_HOST=http://192.168.1.20:11434
 
 ### A prompt that tells you where you are
 
+![A prompt with the folder and git branch, a file list with icons, and a coloured git diff](docs/prompt.png)
+
 It shows the system, user, folder, git branch and state, the language version of the project, and the
 time. The git and language sections appear only in folders that have them, and after a failed command
 the arrow turns red.
@@ -154,7 +179,7 @@ matches.
 
 ### The same on every machine
 
-The kit works the same on a Mac and on Ubuntu, with Intel and ARM processors. Where bash is the login
+The kit works the same on a Mac and on Linux, with Intel and ARM processors. Where bash is the login
 shell, a login hands over to zsh, so you don't have to change your login shell. Scripts and
 `ssh host command` still run in bash.
 
@@ -289,9 +314,9 @@ The kit works without them, with fewer features. The installer offers the ones y
 | [jq](https://jqlang.org) | `ask` and `models`: reads Ollama's answers |
 | [tmux](https://github.com/tmux/tmux) | `tm`: sessions that survive a disconnect |
 
-**On Ubuntu** they go in `~/.local/bin`, for your user only, without `sudo`. Each is pinned to one
+**On Linux** they go in `~/.local/bin`, for your user only, without `sudo`. Each is pinned to one
 release, and the download is checked against the SHA-256 in [`tools.txt`](tools.txt). tmux is the
-exception: it comes from Ubuntu.
+exception: it comes from your system.
 
 **On macOS** they come from [Homebrew](https://brew.sh), which may also update programs you already
 have.
@@ -342,13 +367,14 @@ with `apt` or Homebrew.
 - **Ghostty over SSH:** many servers don't know its terminal type, which breaks colours and keys. The
   kit falls back to `xterm-256color` there.
 
-Tested on macOS 27 and on Ubuntu 24.04 and 26.04. Other systems with `apt` may work; on others,
-install `zsh`, `git` and `curl` yourself first.
+Used every day on macOS 27 and on Ubuntu 24.04 and 26.04. The install is also tested on Debian 12 and
+Fedora 41.
 
 ## What is in this repository
 
 | Path | Contents |
 |---|---|
+| `get.sh` | What the one-line install runs: downloads or updates the kit, then starts the installer |
 | `install.sh`, `guide.sh` | The installer, and the questions and explanations it shows |
 | `restore.sh` | Undoes an install |
 | `zsh/zshrc` | Becomes `~/.zshrc`: plugins, completion, history |

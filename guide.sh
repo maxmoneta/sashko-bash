@@ -80,7 +80,7 @@ purpose() {
 }
 
 guide_welcome() {
-  title "sashko-bash on $(hostname -s 2>/dev/null || hostname)"
+  title "sashko-bash on $(uname -n | cut -d. -f1)"
   if [ -f "$DEST/common.sh" ]; then
     text "" "It is already installed here, so this updates it." "You can also change your answers from last time."
   else

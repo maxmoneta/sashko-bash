@@ -188,7 +188,7 @@ helpme() {
   if [ -t 1 ]; then
     bold=$'\033[1m' yellow=$'\033[1;33m' cyan=$'\033[36m' dim=$'\033[2m' off=$'\033[0m'
   fi
-  printf '%sCustom commands on %s%s\n' "$bold" "$(hostname -s 2>/dev/null || hostname)" "$off"
+  printf '%sCustom commands on %s%s\n' "$bold" "$(uname -n | cut -d. -f1)" "$off"
   _helpme_entries | while IFS='|' read -r section cmd desc; do
     if [ -n "$filter" ]; then
       want=$(printf '%s %s %s' "$section" "$cmd" "$desc" | tr '[:upper:]' '[:lower:]')

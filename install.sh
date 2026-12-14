@@ -42,6 +42,9 @@ say() { printf '%s\n' "$@"; }
 # In a dry run, a program that would be installed counts as present.
 have() { command -v "$1" >/dev/null || case " $PLANNED " in *" $1 "*) ;; *) return 1 ;; esac; }
 
+# A minimal Linux can lack cmp.
+command -v cmp >/dev/null || cmp() { [ "$(cat "$2" 2>/dev/null && echo x)" = "$(cat "$3" 2>/dev/null && echo x)" ]; }
+
 # Copies what is there now to the backup, or notes that there was nothing.
 backup() { # backup <path under $HOME>
   mkdir -p "$BACKUP/files"
