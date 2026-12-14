@@ -84,7 +84,7 @@ own_settings() {
   local line
   grep -E '^(alias |export |PATH=|path\+?=\(|eval "\$\(|(source|\.|\\\.) |\[\[? -[a-z] .*&& *(source|\\?\.) )' "$HOME/.zshrc" 2>/dev/null |
     grep -vE 'ZSH|oh-my-zsh|p10k|powerlevel|starship|zoxide|atuin|direnv|fzf|zsh-(auto|syntax|comp)|complet|/_|zshrc' |
-    grep -vE '^alias (-. )?(y|proj|dsh|dlog|tm|theme|icons|help|helpme|genkey|genbase64|ask|models|agents)=' |
+    grep -vE '^alias (-. )?(y|proj|dsh|dlog|tm|theme|icons|help|helpme|sashko|genkey|genbase64|ask|models|agents)=' |
     while IFS= read -r line; do
       # Part of a longer command does not parse on its own.
       if printf '%s\n' "$line" | zsh -fn 2>/dev/null && [ "${line%\\}" = "$line" ]; then printf '%s\n' "$line"; fi

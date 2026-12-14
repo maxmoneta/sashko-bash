@@ -102,6 +102,8 @@ you run it. It lists only what works on the machine you are on.
 | `helpme start` | The tour: what to try first, then every command explained |
 | `helpme all` | Lists everything with explanations |
 
+`sashko` is a second name for `helpme`, so `sashko start` and `sashko git` work too.
+
 ![One page of the tour, with the file, keyboard and git commands explained](docs/tour.png)
 
 ### AI from your prompt
@@ -265,7 +267,7 @@ or the coding agents; they are listed if you have them.
 | `tldr <command>` | Short examples for a command |
 | `reload` | Reload the shell after editing its config |
 | `venv` | Activate ./.venv in the current folder |
-| `help [word]` | Same as helpme |
+| `sashko` / `help` | Same as helpme, for example: sashko start |
 | `helpme [word]` | Find a command; add a word to list the matches |
 | `helpme start` | A tour of everything in the kit |
 | `theme [name]` | Switch the colours of all tools; without a name, a menu with a preview |

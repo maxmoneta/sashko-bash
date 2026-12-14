@@ -38,7 +38,7 @@ unset plugin tool _kit_plugins
 
 # Alias reminders come after the command's output, in one line.
 YSU_MESSAGE_POSITION="after"
-YSU_IGNORED_ALIASES=(help)
+YSU_IGNORED_ALIASES=(help sashko)
 YSU_MESSAGE_FORMAT="$(tput dim 2>/dev/null)Shorter: %alias$(tput sgr0 2>/dev/null)"
 
 source "$ZSH/oh-my-zsh.sh"
