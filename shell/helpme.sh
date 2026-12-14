@@ -126,7 +126,7 @@ _helpme_start() {
     [ -t 1 ] || bold="" yellow="" cyan="" dim="" off=""
     _helpme_first
     printf '\n%sEvery command%s\n\n' "$bold" "$off"
-    printf '%s\n' "$entries" | _helpme_sections 1 99 "${COLUMNS:-100}"
+    printf '%s\n' "$entries" | _helpme_sections 1 99 "$([ "${COLUMNS:-0}" -ge 60 ] && echo "$COLUMNS" || echo 100)"
     echo
     _helpme_last
     return 0
