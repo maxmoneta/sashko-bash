@@ -11,6 +11,12 @@
 curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
 ```
 
+Or with [Homebrew](https://brew.sh):
+
+```bash
+brew install strtp-org/tap/sashko-bash && sashko-bash
+```
+
 The same on macOS and Linux, in zsh and bash. It asks before it changes anything, and one command
 undoes it.
 
@@ -225,6 +231,23 @@ or clone the repository and run `install.sh` yourself:
 ```bash
 git clone https://github.com/maxmoneta/sashko-bash.git ~/sashko-bash && ~/sashko-bash/install.sh
 ```
+
+### With Homebrew
+
+```bash
+brew install strtp-org/tap/sashko-bash && sashko-bash
+```
+
+Homebrew installs the kit and the programs it uses. Homebrew may not change files in your home
+folder, so the second command does that: it is the same installer, with the same questions and backup.
+
+| Type | What it does |
+|---|---|
+| `sashko-bash` | The installer, with its questions |
+| `sashko-bash --yes` | The same without questions. Run it after `brew upgrade sashko-bash` |
+| `sashko-bash restore` | Puts your files back as they were before |
+
+### Without Homebrew
 
 **On a Mac**, the programs come from [Homebrew](https://brew.sh), so install that first. **On Linux**
 they go in `~/.local/bin`, and need no password. On a Linux without `apt`, such as Fedora, install
