@@ -9,7 +9,7 @@
 #   welcome role <role>     production, staging, development, test, or auto (read from the host name)
 #   welcome note [text]     a line of your own under the name; without text, removes it
 #
-# Checks that take time (updates, the cloud's machine type) run in the background,
+# Checks that take time (updates, Oh My Zsh, the cloud's machine type) run in the background,
 # and their answers are kept in ~/.cache/sashko-bash for the next time.
 
 KIT_DIR="${SHELL_KIT:-$HOME/.config/shell}"
@@ -218,6 +218,25 @@ count_updates() {
   fi
 }
 
+OMZ="${ZSH:-$HOME/.oh-my-zsh}"
+
+# "behind <commit>" when Oh My Zsh is 13 days or more behind its branch, as its own reminder counts;
+# the commit is the one checked, so an update made since then hides the line.
+check_omz() {
+  local head branch remote url
+  head=$(git -C "$OMZ" rev-parse HEAD 2>/dev/null) || return
+  branch=$(git -C "$OMZ" rev-parse --abbrev-ref HEAD 2>/dev/null)
+  [ "$branch" = HEAD ] && branch=master
+  url=$(git -C "$OMZ" config remote.origin.url) || return
+  remote=$(git ls-remote "$url" "refs/heads/$branch" 2>/dev/null | cut -f1)
+  [ -n "$remote" ] || return
+  if [ "$remote" != "$head" ] && [ $(($(date +%s) - $(git -C "$OMZ" log -1 --format=%ct HEAD))) -ge 1123200 ]; then
+    echo "behind $head"
+  else
+    echo "current $head"
+  fi
+}
+
 refresh() {
   mkdir -p "$CACHE" || return
   # One refresh at a time; a lock left by a refresh that died is ignored after 10 minutes.
@@ -227,6 +246,9 @@ refresh() {
   local kind
   if [ ! -f /var/lib/update-notifier/updates-available ]; then
     count_updates >"$CACHE/updates.new" && mv "$CACHE/updates.new" "$CACHE/updates"
+  fi
+  if [ -d "$OMZ/.git" ] && [ "$(age "$CACHE/omz")" -gt 86400 ]; then
+    check_omz >"$CACHE/omz.new" && [ -s "$CACHE/omz.new" ] && mv "$CACHE/omz.new" "$CACHE/omz"
   fi
   if [ "$OS" = Darwin ]; then
     softwareupdate -l 2>/dev/null | grep -c '^\* Label:' >"$CACHE/macos.new" && mv "$CACHE/macos.new" "$CACHE/macos"
@@ -295,7 +317,8 @@ HOST=${HOST%%.*}
 
 # Start the slow checks for next time, without waiting for them.
 if [ "$(age "$CACHE/updates")" -gt 21600 ] || [ "$(sed -n 1p "$CACHE/cloud" 2>/dev/null)" != "$(boot_id)" ] ||
-  { [ "$OS" = Darwin ] && [ "$(age "$CACHE/macos")" -gt 86400 ]; }; then
+  { [ "$OS" = Darwin ] && [ "$(age "$CACHE/macos")" -gt 86400 ]; } ||
+  { [ -d "$OMZ/.git" ] && [ "$(age "$CACHE/omz")" -gt 86400 ]; }; then
   (nohup bash "$0" --refresh </dev/null >/dev/null 2>&1 &)
 fi
 
@@ -463,6 +486,10 @@ if [ "$OS" = Darwin ] && [ "$(cat "$CACHE/macos" 2>/dev/null)" -gt 0 ] 2>/dev/nu
   attention "${Y}!${N} macOS has an update   ${M}softwareupdate -l${N}"
 fi
 
+if [ -r "$CACHE/omz" ] && read -r omz_state omz_head <"$CACHE/omz" && [ "$omz_state" = behind ] &&
+  [ "$(git -C "$OMZ" rev-parse HEAD 2>/dev/null)" = "$omz_head" ]; then
+  attention "${A}·${N} Oh My Zsh has an update   ${M}omz update${N}"
+fi
 if [ -f /var/run/reboot-required ]; then
   # "a new kernel and 2 more", or the first package's name
   what=$(awk '!seen[$1]++' /var/run/reboot-required.pkgs 2>/dev/null | awk '

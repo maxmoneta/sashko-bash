@@ -204,7 +204,8 @@ system's long message:
 - **What it has:** uptime, CPU load, memory and disks as bars, its addresses and Tailscale address,
   and the Docker containers that run, are unhealthy or keep restarting.
 - **What it needs:** updates waiting and how many are for security, a restart after a new kernel,
-  a new Ubuntu release, and failed services, each with the command that does it.
+  a new Ubuntu release, failed services, and an Oh My Zsh update (instead of its own reminder at
+  login), each with the command that does it.
 
 It takes about a fifth of a second. The slow checks run in the background and show at the next
 login. It appears once per login: not in `ssh host command`, not again in tmux or after `reload`.
