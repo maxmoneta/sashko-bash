@@ -119,14 +119,22 @@ df -h | ask is any disk getting full
 
 | Type | What it does |
 |---|---|
-| `ask how do I unpack a tar.gz` | One question, one answer |
+| `ask how do I unpack a tar.gz` | A short answer, then the commands to run next: ↑↓ picks one, Enter puts it on your prompt |
 | `docker logs web 2>&1 \| ask why does it restart` | About the text you pipe in. `2>&1` adds the error messages |
+| `ask and how do I stop it` | A follow-up: `ask` remembers your last questions and its answers for an hour |
+| `ask --new` | Start a new conversation |
+| `ask --context off` | Keep your recent commands here. By default the last 12 go along, so the AI knows what you just did |
 | `ask --use` | Choose who answers |
 | `models` | Your Ollama models: chat, download, free memory, delete |
 | `agents` | Pick an installed coding agent, such as Claude Code or Codex, and open it in this folder |
 
-Answers fit your window: lines break between words, and a command stands on a line of its own, ready
-to copy. Sent to a file or another command, the answer stays as it came.
+Answers fit your window, and lines break between words. Under the reply come up to four commands
+to run next, filled in with the names and paths from what you did. Choose one with ↑↓ or its number,
+and Enter puts it on your prompt to check or change before you run it. Esc closes the list. In bash,
+↑ brings the chosen command back. Sent to a file or another command, the answer stays as it came.
+
+The AI sees the commands you ran, not what they printed. When it needs the output, it suggests the
+command with `| ask` after it.
 
 When no answer comes, `ask` says why and ends with an error status, so scripts can rely on it:
 Ollama not running, a model that is not there, a connection that broke off, an empty answer, or an
@@ -137,8 +145,8 @@ account they are signed in to. The kit asks for no keys and stores none. The fir
 who answers, and nothing is sent before that.
 
 With Ollama, your text stays on your own machines. The other three send it to Anthropic, OpenAI
-or Google. Before that, `ask` hides what looks like a password or a key. It can't recognise every kind,
-so look at what you pipe in.
+or Google, with your recent commands and the conversation so far. Before that, `ask` hides what looks
+like a password or a key. It can't recognise every kind, so look at what you pipe in.
 
 Ollama can also run on another computer in your network. Put its address in `~/.zshrc.local`:
 
@@ -421,8 +429,10 @@ or the coding agents; they are listed if you have them.
 
 | Type | What it does |
 |---|---|
-| `ask <question>` | Answer a question; piped text goes along with it |
+| `ask <question>` | A short answer, then commands to pick with ↑↓: Enter puts one on your prompt |
 | `ask` | Type the question on a line of its own, where ' and " are safe |
+| `ask --new` | Start a new conversation: `ask` remembers the last questions for an hour |
+| `ask --context off` | Keep your recent commands here; by default they go along |
 | `ask --use` | Choose who answers: an Ollama model, Claude, Codex or Gemini |
 | `models` | Ollama models: chat, download, free memory, delete |
 | `agents [name]` | Pick an installed coding agent and open it in this folder |
