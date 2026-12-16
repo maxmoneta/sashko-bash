@@ -210,7 +210,9 @@ system's long message:
   your own, and the kind of machine: a VM on Google Cloud with its machine type and zone, a Docker
   container and its memory limit, or the hardware it runs on.
 - **What it has:** uptime, CPU load, memory and disks as bars, its addresses and Tailscale address,
-  and the Docker containers that run, are unhealthy or keep restarting.
+  and the Docker containers that run, are unhealthy or keep restarting. On a Mac, whether the
+  [Sashko](https://sashko.strtp.org) app is installed: a terminal app with Docker, Cloudflare,
+  Tailscale and Dokploy support.
 - **What it needs:** updates waiting and how many are for security, a restart after a new kernel,
   a new Ubuntu release, failed services, a newer sashko-bash, and an Oh My Zsh update (instead of
   its own reminder at login), each with the command that does it.

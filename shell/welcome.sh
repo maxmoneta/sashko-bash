@@ -492,6 +492,26 @@ if have docker && { [ -n "${DOCKER_HOST:-}" ] || [ -w /var/run/docker.sock ] || 
   fi
 fi
 
+# The Sashko app, on a Mac: is it here, and where to get it. The address changes to its App Store page
+# once it is there.
+if [ "$OS" = Darwin ]; then
+  SASHKO_URL=${KIT_SASHKO_URL:-https://sashko.strtp.org}
+  app=""
+  for a in /Applications/Sashko.app "$HOME/Applications/Sashko.app"; do
+    [ "$(defaults read "$a/Contents/Info" CFBundleIdentifier 2>/dev/null)" = org.strtp.sashko ] && app=$a && break
+  done
+  [ -n "$app" ] || app=$(mdfind "kMDItemCFBundleIdentifier == 'org.strtp.sashko'" 2>/dev/null | head -n 1)
+  if [ -n "$app" ]; then
+    version=$(defaults read "$app/Contents/Info" CFBundleShortVersionString 2>/dev/null)
+    row Sashko "${G}installed${N}${version:+, version $version}   ${M}open -a Sashko${N}"
+  else
+    # A link the terminal can open, where it knows how; the address shows either way.
+    if [ -n "$N" ]; then link=$'\033]8;;'"$SASHKO_URL"$'\033\\'"$A$SASHKO_URL$N"$'\033]8;;\033\\'; else link=$SASHKO_URL; fi
+    row Sashko "${R}not installed${N}   $link"
+  fi
+  printf '           %sa terminal app with Docker, Cloudflare, Tailscale and Dokploy support%s\n' "$M" "$N"
+fi
+
 # ---------------------------------------------------------------- what needs doing
 
 # Updates: Ubuntu's own count where it keeps one, otherwise the kit's.
