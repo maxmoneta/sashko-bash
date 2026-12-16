@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Downloads sashko-bash to ~/sashko-bash, or updates the copy that is there, and starts its installer:
 #
-#   curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh | bash
 #
 # The installer explains and asks before it changes anything. Its options go at the end:
 #
-#   curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash -s -- --tools
+#   curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh | bash -s -- --tools
 #
 # Works on macOS and Linux. Everything is in a function that the last line calls, so a download
 # that stops half-way runs nothing.
 set -euo pipefail
 
 get() {
-  local repo=https://github.com/maxmoneta/sashko-bash dir="$HOME/sashko-bash" old
+  local repo=https://github.com/strtp-org/sashko-bash dir="$HOME/sashko-bash" old
   stop() { printf '%s\n' "$@" >&2; exit 1; }
 
   # On a Mac without Apple's developer tools, `git` only opens a window that offers them.
@@ -23,6 +23,10 @@ get() {
 
   if [ -d "$dir/.git" ]; then
     echo "Updating ~/sashko-bash"
+    # The repository moved; a copy from the old address follows it.
+    case $(git -C "$dir" remote get-url origin 2>/dev/null) in
+      https://github.com/maxmoneta/sashko-bash | https://github.com/maxmoneta/sashko-bash.git) git -C "$dir" remote set-url origin "$repo.git" ;;
+    esac
     git -C "$dir" pull -q --ff-only ||
       stop "Could not update ~/sashko-bash, see above. If you changed files there, move the folder away and try again."
   else

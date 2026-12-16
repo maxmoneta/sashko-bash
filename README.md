@@ -8,7 +8,7 @@
 - **One word to remember.** `sashko` opens the menu of all of it.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh | bash
 ```
 
 Or with [Homebrew](https://brew.sh):
@@ -216,20 +216,20 @@ shell, a login hands over to zsh, so you don't have to change your login shell. 
 One command, the same on macOS and Linux. Type it again later to update.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh | bash
 ```
 
 On a Linux that has `wget` but not `curl`:
 
 ```bash
-wget -qO- https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
+wget -qO- https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh | bash
 ```
 
 It puts the kit in `~/sashko-bash` and starts the installer. To read it first, see [get.sh](get.sh),
 or clone the repository and run `install.sh` yourself:
 
 ```bash
-git clone https://github.com/maxmoneta/sashko-bash.git ~/sashko-bash && ~/sashko-bash/install.sh
+git clone https://github.com/strtp-org/sashko-bash.git ~/sashko-bash && ~/sashko-bash/install.sh
 ```
 
 ### With Homebrew
@@ -282,7 +282,7 @@ prompt then shows the same information without them.
 With an option, or without a terminal, the installer asks nothing. This installs everything:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash -s -- --tools
+curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh | bash -s -- --tools
 ```
 
 | Option | What it does |
@@ -294,7 +294,7 @@ curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh |
 ### Update
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/maxmoneta/sashko-bash/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh | bash
 ```
 
 Your theme, your icon choice and `~/.zshrc.local` stay as they are.
