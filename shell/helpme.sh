@@ -1,6 +1,6 @@
 # helpme (installed by sashko-bash). Sourced by common.sh, works in zsh and bash.
 #
-# helpme          pick a command from a searchable menu (plain list without gum)
+# helpme          pick a command from a searchable menu (plain list without fzf or gum)
 # helpme <word>   list the commands that match
 # helpme all      list everything
 # helpme start    a tour: what you get, what to try, and every command explained
@@ -46,8 +46,8 @@ _helpme_first() {
   _helpme_row "AI for your SSH" "put | ask after a command, here or on a server"
   _helpme_row "sashko" "the menu of all of it, the one word to remember"
   printf '\n%sTry these first%s\n' "$yellow" "$off"
-  _helpme_try gum sashko "a menu of commands; Enter puts one on your prompt"
-  command -v gum >/dev/null 2>&1 || _helpme_row "sashko git" "the commands for git"
+  if _helpme_menu_ready; then _helpme_row sashko "a menu of commands; Enter puts one on your prompt"
+  else _helpme_row "sashko git" "the commands for git"; fi
   _helpme_try jq "df -h | ask full?" "AI reads the output; the first time you choose which AI"
   _helpme_row "ask --use claude" "answers from your Claude account, also on a server"
   _helpme_try fzf "cd, space, Tab" "a list of folders"
@@ -162,16 +162,28 @@ _helpme_start() {
   printf '%sThe tour again: sashko start. Everything in one list: sashko all%s\n' "$dim" "$off"
 }
 
+# The menu: fzf, where the left and right arrows turn a page, else gum, which only scrolls.
+_helpme_menu_ready() { command -v fzf >/dev/null 2>&1 || command -v gum >/dev/null 2>&1; }
+_helpme_menu() {
+  if command -v fzf >/dev/null 2>&1; then
+    fzf --height 22 --reverse --no-multi --prompt '> ' \
+      --header 'Type to search, Enter to use, left and right turn the page, Esc closes' \
+      --bind 'left:page-up,right:page-down'
+  else
+    gum filter --height 20 --placeholder "Type to search, Enter to use, Esc twice to close" ||
+      { [ $? = 1 ] && printf '\033[A\033[K' >&2; return 1; } # 1: closed without a choice, and gum says so
+  fi
+}
+
 helpme() {
   if [ "${1:-}" = start ]; then _helpme_start; return; fi
   local filter want section cmd desc last="" picked
   local bold="" yellow="" cyan="" dim="" off=""
   filter=$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')
-  if [ -z "$filter" ] && [ -t 0 ] && [ -t 1 ] && command -v gum >/dev/null 2>&1; then
+  if [ -z "$filter" ] && [ -t 0 ] && [ -t 1 ] && _helpme_menu_ready; then
     picked=$(_helpme_entries | while IFS='|' read -r section cmd desc; do
       printf '%-8s %-20s %s\n' "$section" "$cmd" "$desc"
-    done | gum filter --height 20 --placeholder "Type to search, Enter to use, Esc twice to close") ||
-      { [ $? = 1 ] && printf '\033[A\033[K'; return 0; } # 1: closed without a choice, and gum says so
+    done | _helpme_menu) || return 0
     [ -n "$picked" ] || return 0
     section=${picked%% *}
     # Find the entry again: the command itself may contain several spaces.
