@@ -14,6 +14,7 @@ unalias ask models agents 2>/dev/null || true
 # helpme: AI | ask <question> | answer a question; piped text goes along with it
 # helpme: AI | ask | type the question on a line of its own, where ' and " are safe | _kit_ask
 # helpme: AI | ask --use | choose who answers: an Ollama model, Claude, Codex or Gemini | _kit_ask
+# helpme: AI | ask --use claude | answers from your Claude account; without Claude Code, it shows how to get it | _kit_ask
 # helpme: AI | models | Ollama models: chat, download, free memory, delete
 # helpme: AI | agents [name] | pick an installed coding agent and open it in this folder
 # helpme: AI | ollama run <model> | chat with a local model
@@ -92,12 +93,36 @@ _kit_ask_services() {
   return 0
 }
 
+# The commands that get an AI tool and sign in to it, ready to copy.
+_kit_ask_setup() { # _kit_ask_setup <claude|codex|gemini>
+  local title get login
+  case $1 in
+    claude) title="Claude Code" get='curl -fsSL https://claude.ai/install.sh | bash' login='claude auth login' ;;
+    codex) title="Codex" get='npm install -g @openai/codex' login='codex login' ;;
+    gemini) title="Gemini CLI" get='npm install -g @google/gemini-cli' login='gemini' ;;
+    *) return 1 ;;
+  esac
+  printf '%s is not installed here. To answer from your own account, run these three:\n\n  %s\n  %s\n  ask --use %s\n\n' \
+    "$title" "$get" "$login" "$1" >&2
+  [ -z "${SSH_CONNECTION:-}" ] || [ "$1" != claude ] ||
+    echo "On a server, open the link it shows on your own computer, sign in, and paste the code back here." >&2
+}
+# Is Claude Code signed in? Unknown counts as yes, so that ask can still try.
+_kit_claude_signed_in() {
+  command claude auth status --json 2>/dev/null | grep -q '"loggedIn": *false' && return 1
+  return 0
+}
+
 _kit_ask_use() { # _kit_ask_use [name]: saves who answers
   local list name="${1:-}"
+  case $name in
+    claude | codex | gemini) command -v "$name" >/dev/null 2>&1 || { _kit_ask_setup "$name"; return 1; } ;;
+  esac
   list=$(_kit_ask_services)
   if [ -z "$list" ]; then
-    echo "Nobody to ask yet. Install Ollama (https://ollama.com), Claude Code, Codex or Gemini CLI." >&2
-    [ -z "${SSH_CONNECTION:-}" ] || _kit_ssh_hint
+    echo "Nobody to ask yet. Ollama, Claude Code, Codex or Gemini CLI can answer." >&2
+    if [ -n "${SSH_CONNECTION:-}" ]; then _kit_ssh_hint; echo "Or use your Claude here:" >&2; else echo "With your Claude account:" >&2; fi
+    _kit_ask_setup claude 2>&1 | sed 1d >&2
     return 1
   fi
   if [ -z "$name" ]; then
@@ -117,6 +142,11 @@ _kit_ask_use() { # _kit_ask_use [name]: saves who answers
   mkdir -p "$HOME/.config/shell/state"
   printf '%s\n' "$name" >"$HOME/.config/shell/state/ask"
   printf 'ask: %s answers from now on. Change it with: ask --use\n' "$name" >&2
+  if [ "$name" = claude ] && ! _kit_claude_signed_in; then
+    echo "Claude Code is not signed in yet. Sign in with: claude auth login" >&2
+    [ -z "${SSH_CONNECTION:-}" ] || echo "On a server, open the link it shows on your own computer, sign in, and paste the code back here." >&2
+  fi
+  return 0
 }
 
 # Masks what looks like a password or a key. It cannot know every kind.
@@ -159,7 +189,8 @@ _kit_ask() {
   case $who in
     claude | codex | gemini)
       if ! command -v "$who" >/dev/null 2>&1; then
-        printf 'ask: %s is not installed here. Choose someone else with: ask --use\n' "$who" >&2
+        _kit_ask_setup "$who"
+        echo "Or choose someone else with: ask --use" >&2
         return 1
       fi ;;
     *)
@@ -313,8 +344,8 @@ _kit_ask_tool() ( # _kit_ask_tool <tool> <instructions> <prompt>
   if [ $rc -eq 0 ]; then printf 'ask: the answer from %s came back empty.\n' "$1" >&2
   else printf 'ask: %s did not answer.\n' "$1" >&2; fi
   tail -n 2 "$tmp/log" | cut -c1-300 >&2
-  printf 'If you are not signed in: type %s, sign in, and ask again. Or choose someone else with: ask --use\n' \
-    "$([ "$1" = codex ] && echo "codex login" || echo "$1")" >&2
+  case $1 in claude) row="claude auth login" ;; codex) row="codex login" ;; *) row=$1 ;; esac
+  printf 'If you are not signed in: type %s, sign in, and ask again. Or choose someone else with: ask --use\n' "$row" >&2
   exit 1
 )
 

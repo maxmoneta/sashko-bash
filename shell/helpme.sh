@@ -49,6 +49,7 @@ _helpme_first() {
   _helpme_try gum sashko "a menu of commands; Enter puts one on your prompt"
   command -v gum >/dev/null 2>&1 || _helpme_row "sashko git" "the commands for git"
   _helpme_try jq "df -h | ask full?" "AI reads the output; the first time you choose which AI"
+  _helpme_row "ask --use claude" "answers from your Claude account, also on a server"
   _helpme_try fzf "cd, space, Tab" "a list of folders"
   _helpme_try fzf Ctrl-R "type part of a command you used before"
   _helpme_try zsh "Right arrow" "accepts the grey text that appears while you type"

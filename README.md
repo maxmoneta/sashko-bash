@@ -81,6 +81,34 @@ Do this only with servers you trust: while you are connected, other users of tha
 Ollama too. If SSH says the forwarding failed, the server has an Ollama of its own, or you are already
 connected from another window.
 
+### Use your Claude
+
+With a Claude subscription, `ask` can answer through [Claude Code](https://claude.com/claude-code),
+on your laptop or on a server. Run these three where you want to ask, one after another:
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+```bash
+claude auth login
+```
+
+```bash
+ask --use claude
+```
+
+The first installs Claude Code in `~/.local/bin`, without sudo. The second signs in: on a server, open
+the link it shows on your own computer, sign in there, and paste the code back. With an API key from the
+Anthropic Console instead of a subscription, use `claude auth login --console`. The third makes Claude
+the one who answers. Then:
+
+```bash
+df -h | ask is any disk getting full
+```
+
+`ask --use claude` on a machine without Claude Code prints these same steps.
+
 ### Who answers
 
 | Type | What it does |
