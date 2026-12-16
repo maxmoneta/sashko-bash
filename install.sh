@@ -263,7 +263,7 @@ install_kit() {
   choose theme "$THEME"
   choose icons "$ICONS"
   put zsh/zshrc .zshrc
-  for f in common.sh bash.sh helpme.sh theme.sh ai.sh; do put "shell/$f" ".config/shell/$f"; done
+  for f in common.sh bash.sh helpme.sh theme.sh ai.sh welcome.sh; do put "shell/$f" ".config/shell/$f"; done
   for f in "$KIT"/shell/themes/*.sh; do put "shell/themes/${f##*/}" ".config/shell/themes/${f##*/}"; done
 
   # The prompt and Ghostty files carry the chosen theme, so compare them without that line.
@@ -276,6 +276,21 @@ install_kit() {
   }
   themed prompt/icons.toml .config/shell/prompt/icons.toml
   themed prompt/plain.toml .config/shell/prompt/plain.toml
+
+  # On Linux the welcome screen replaces the system's login message, which ~/.hushlogin hides.
+  # Not when the welcome screen is off, or when an earlier ~/.hushlogin of the kit's was removed.
+  if [ "$(uname)" = Linux ] && [ ! -e "$HOME/.hushlogin" ] &&
+    [ "$(cat "$DEST/state/welcome" 2>/dev/null)" != off ] && [ ! -s "$DEST/state/hushlogin" ]; then
+    CHANGED=$((CHANGED + 1))
+    say "  add     ~/.hushlogin (the welcome screen replaces the system's login message)"
+    if [ -z "$DRY" ]; then
+      backup .hushlogin
+      backup .config/shell/state
+      : >"$HOME/.hushlogin"
+      mkdir -p "$DEST/state"
+      printf 'made\n' >"$DEST/state/hushlogin"
+    fi
+  fi
 
   grep -qF '. ~/.config/shell/bash.sh' "$HOME/.bashrc" 2>/dev/null ||
     add_line '[ -f ~/.config/shell/bash.sh ] && . ~/.config/shell/bash.sh   # sashko-bash' .bashrc

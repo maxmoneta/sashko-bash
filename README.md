@@ -191,6 +191,31 @@ It shows the system, user, folder, git branch and state, the language version of
 time. Over SSH it adds the server's name, so you always know which machine you are typing on. The git and language sections appear only in folders that have them, and after a failed command
 the arrow turns red.
 
+### A welcome screen on your servers
+
+![The welcome screen: the server's name and kind, uptime, CPU, memory and disk, addresses, Docker, and the updates and restart it waits for](docs/welcome-server.png)
+
+When you log in over SSH, you see which machine this is and what it needs, instead of the
+system's long message:
+
+- **What it is:** the name, a role you set (production in red, staging, development, test), a note of
+  your own, and the kind of machine: a VM on Google Cloud with its machine type and zone, a Docker
+  container and its memory limit, or the hardware it runs on.
+- **What it has:** uptime, CPU load, memory and disks as bars, its addresses and Tailscale address,
+  and the Docker containers that run, are unhealthy or keep restarting.
+- **What it needs:** updates waiting and how many are for security, a restart after a new kernel,
+  a new Ubuntu release, and failed services, each with the command that does it.
+
+It takes about a fifth of a second. The slow checks run in the background and show at the next
+login. It appears once per login: not in `ssh host command`, not again in tmux or after `reload`.
+
+```bash
+welcome role production                       # mark the machine; the name turns red
+welcome note "Billing API, EU customers"      # a line of your own under the name
+welcome off                                   # don't show it by itself; `welcome` still shows it
+welcome always                                # also in every new terminal on your own computer
+```
+
 ### 15 themes for all tools together
 
 ![The theme menu, with a preview of each theme](docs/themes.png)
@@ -386,6 +411,10 @@ or the coding agents; they are listed if you have them.
 | `helpme` / `help` | The same as sashko |
 | `theme [name]` | Switch the colours of all tools; without a name, a menu with a preview |
 | `icons [on/off]` | Prompt with or without icons, for fonts that lack them |
+| `welcome` | This machine at a glance: what it is, its resources, updates and problems |
+| `welcome on/always/off` | Show it at SSH logins (the default), in every terminal, or never |
+| `welcome role <role>` | Mark this machine production, staging, development or test |
+| `welcome note <text>` | A line of your own under the machine's name |
 
 **AI**
 

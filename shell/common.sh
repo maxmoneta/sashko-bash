@@ -166,3 +166,21 @@ alias help='helpme' sashko='helpme'
 . "$HOME/.config/shell/helpme.sh"
 . "$HOME/.config/shell/theme.sh"
 . "$HOME/.config/shell/ai.sh"
+
+# --- Welcome screen
+# helpme: Shell | welcome | this machine at a glance: what it is, its resources, updates and problems
+# helpme: Shell | welcome on/always/off | show it at SSH logins (the default), in every terminal, or never
+# helpme: Shell | welcome role <role> | mark this machine production, staging, development or test
+# helpme: Shell | welcome note <text> | a line of your own under the machine's name
+welcome() { KIT_COLUMNS=${COLUMNS:-} bash "$HOME/.config/shell/welcome.sh" "$@"; }
+# Once per login: not in `ssh host cmd`, not again in tmux, after reload, or in a shell started from this one.
+_kit_login() { if [ -n "${ZSH_VERSION:-}" ]; then [[ -o login ]]; else shopt -q login_shell; fi; }
+if [ -z "${KIT_WELCOMED:-}" ] && [ -t 1 ] && [ -f "$HOME/.config/shell/welcome.sh" ]; then
+  case $(_kit_state welcome on) in
+    always) KIT_WELCOMED=1 && export KIT_WELCOMED && welcome --login ;;
+    on)
+      if [ -n "${SSH_CONNECTION:-}" ] && [ -z "${TMUX:-}" ] && _kit_login; then
+        KIT_WELCOMED=1 && export KIT_WELCOMED && welcome --login
+      fi ;;
+  esac
+fi
