@@ -339,6 +339,23 @@ bar() { # bar <percent>: twelve cells
 row() { printf '  %s%-8s%s %s\n' "$M" "$1" "$N" "$2"; }
 pct() { printf '%s%3d%%%s' "$(level "$1")" "$1" "$N"; }
 gb() { awk -v k="$1" 'BEGIN{ g=k/1048576; if (g>=100) printf "%.0f GB", g; else if (g>=1) printf "%.1f GB", g; else printf "%.0f MB", k/1024 }'; }
+# In the Sashko app (it sends LC_TERMINAL=Sashko over SSH) a command on this screen is a link:
+# clicking it types the command into the same tab and presses Return (Sashko asks first for one
+# that needs sudo or can lose data). Each link carries the key Sashko gave this host
+# (LC_SASHKO_LINKS), so links in other output do nothing.
+LINKS=""
+if [ "${LC_TERMINAL:-}" = Sashko ] && [ -t 1 ] && [ -n "$N" ]; then
+  case ${LC_SASHKO_LINKS:-} in "" | *[!0-9a-f]*) ;; *) LINKS=$LC_SASHKO_LINKS ;; esac
+fi
+cmd() { # cmd <command>: the command, a link in Sashko
+  [ -n "$LINKS" ] || { printf '%s' "$1"; return; }
+  local s=$1 out="" c i
+  for ((i = 0; i < ${#s}; i++)); do
+    c=${s:i:1}
+    case $c in [A-Za-z0-9._~/-]) out+=$c ;; *) printf -v c '%%%02X' "'$c"; out+=$c ;; esac
+  done
+  printf '\033]8;key=%s;x-sashko-run:%s\033\\%s\033]8;;\033\\' "$LINKS" "$out" "$1"
+}
 ATTN=""
 attention() { ATTN="$ATTN$1
 "; }
@@ -488,7 +505,7 @@ if have docker && { [ -n "${DOCKER_HOST:-}" ] || [ -w /var/run/docker.sock ] || 
         print s; print names }')
     row Docker "$(printf '%s\n' "$summary" | sed -n 1p)"
     names=$(printf '%s\n' "$summary" | sed -n 2p | awk '{ for (i=1;i<=NF && i<=4;i++) printf "%s%s", (i>1?", ":""), $i; if (NF>4) printf " and %d more", NF-4 }')
-    [ -n "$names" ] && attention "${R}!${N} Containers need a look: $names   ${M}docker ps -a${N}"
+    [ -n "$names" ] && attention "${R}!${N} Containers need a look: $names   ${M}$(cmd "docker ps -a")${N}"
   fi
 fi
 
@@ -503,7 +520,7 @@ if [ "$OS" = Darwin ]; then
   [ -n "$app" ] || app=$(mdfind "kMDItemCFBundleIdentifier == 'org.strtp.sashko'" 2>/dev/null | head -n 1)
   if [ -n "$app" ]; then
     version=$(defaults read "$app/Contents/Info" CFBundleShortVersionString 2>/dev/null)
-    row Sashko "${G}installed${N}${version:+, version $version}   ${M}open -a Sashko${N}"
+    row Sashko "${G}installed${N}${version:+, version $version}   ${M}$(cmd "open -a Sashko")${N}"
   else
     # A link the terminal can open, where it knows how; the address shows either way.
     if [ -n "$N" ]; then link=$'\033]8;;'"$SASHKO_URL"$'\033\\'"$A$SASHKO_URL$N"$'\033]8;;\033\\'; else link=$SASHKO_URL; fi
@@ -528,28 +545,28 @@ fi
 case $n in
   checking) attention "${M}· Checking for updates; the count shows at the next login${N}" ;;
   nolists) ;;
-  old) attention "${Y}!${N} Package lists are $s days old, so updates are unknown   ${M}sudo apt update${N}" ;;
+  old) attention "${Y}!${N} Package lists are $s days old, so updates are unknown   ${M}$(cmd "sudo apt update")${N}" ;;
   0) attention "${G}✓${N} No updates waiting" ;;
   *)
     if [ "${s:-0}" -gt 0 ]; then
-      attention "${Y}!${N} $n updates, ${R}$s for security${N}   ${M}$how${N}"
+      attention "${Y}!${N} $n updates, ${R}$s for security${N}   ${M}$(cmd "$how")${N}"
     else
-      attention "${Y}!${N} $n updates   ${M}$how${N}"
+      attention "${Y}!${N} $n updates   ${M}$(cmd "$how")${N}"
     fi ;;
 esac
 if [ "$OS" = Darwin ] && [ "$(cat "$CACHE/macos" 2>/dev/null)" -gt 0 ] 2>/dev/null; then
-  attention "${Y}!${N} macOS has an update   ${M}softwareupdate -l${N}"
+  attention "${Y}!${N} macOS has an update   ${M}$(cmd "softwareupdate -l")${N}"
 fi
 
 if [ -r "$CACHE/omz" ] && read -r omz_state omz_head <"$CACHE/omz" && [ "$omz_state" = behind ] &&
   [ "$(git -C "$OMZ" rev-parse HEAD 2>/dev/null)" = "$omz_head" ]; then
-  attention "${A}·${N} Oh My Zsh has an update   ${M}omz update${N}"
+  attention "${A}·${N} Oh My Zsh has an update   ${M}$(cmd "omz update")${N}"
 fi
 # The kit: GitHub has a newer one, or the copy was updated but not installed yet.
 if [ -d "$SRC/.git" ] && kit_head=$(git -C "$SRC" rev-parse HEAD 2>/dev/null); then
   if { [ -r "$CACHE/kit" ] && read -r kit_state kit_checked <"$CACHE/kit" && [ "$kit_state" = behind ] &&
     [ "$kit_checked" = "$kit_head" ]; } || { [ -s "$STATE/commit" ] && [ "$(state commit "")" != "$kit_head" ]; }; then
-    attention "${A}·${N} sashko-bash has an update   ${M}sashko update${N}"
+    attention "${A}·${N} sashko-bash has an update   ${M}$(cmd "sashko update")${N}"
   fi
 fi
 if [ -f /var/run/reboot-required ]; then
@@ -557,16 +574,16 @@ if [ -f /var/run/reboot-required ]; then
   what=$(awk '!seen[$1]++' /var/run/reboot-required.pkgs 2>/dev/null | awk '
     /^linux-(image|modules)/ { k = 1 } { n++; if (!first) first = $1 }
     END { if (!n) exit; w = k ? "a new kernel" : first; if (n > 1) w = w " and " n - 1 " more"; print w }')
-  attention "${Y}!${N} Restart needed for ${what:-updates}, for $(ago "$(age /var/run/reboot-required)")   ${M}sudo reboot${N}"
+  attention "${Y}!${N} Restart needed for ${what:-updates}, for $(ago "$(age /var/run/reboot-required)")   ${M}$(cmd "sudo reboot")${N}"
 fi
 if [ -s /var/lib/ubuntu-release-upgrader/release-upgrade-available ]; then
   rel=$(sed -n "s/^New release '\([^']*\)' available.*/\1/p" /var/lib/ubuntu-release-upgrader/release-upgrade-available | head -n 1)
-  [ -n "$rel" ] && attention "${A}·${N} Ubuntu $rel is out   ${M}sudo do-release-upgrade${N}"
+  [ -n "$rel" ] && attention "${A}·${N} Ubuntu $rel is out   ${M}$(cmd "sudo do-release-upgrade")${N}"
 fi
 if [ -d /run/systemd/system ] && have systemctl; then
   failed=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{ if (NR<=3) printf "%s%s", (NR>1?", ":""), $1 } END{ if (NR>3) printf " and %d more", NR-3 }')
   if [ -n "$failed" ]; then
-    attention "${R}!${N} Failed: $failed   ${M}systemctl --failed${N}"
+    attention "${R}!${N} Failed: $failed   ${M}$(cmd "systemctl --failed")${N}"
   fi
 fi
 
@@ -582,5 +599,5 @@ if [ "${1:-}" = --login ]; then
   mkdir -p "$CACHE" &&
     printf '%s|%s|%s\n' "$(date +%s)" "$(date '+%a %e %b %H:%M' | sed 's/  */ /g')" "${SSH_CONNECTION%% *}" >"$CACHE/last-login"
 fi
-printf '  %ssashko%s %sall commands · %swelcome off%s %shides this screen%s\n' "$A" "$N" "$M" "$A" "$N" "$M" "$N"
+printf '  %s%s%s %sall commands · %s%s%s %shides this screen%s\n' "$A" "$(cmd sashko)" "$N" "$M" "$A" "$(cmd "welcome off")" "$N" "$M" "$N"
 echo

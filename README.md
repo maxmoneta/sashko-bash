@@ -217,6 +217,12 @@ system's long message:
   a new Ubuntu release, failed services, a newer sashko-bash, and an Oh My Zsh update (instead of
   its own reminder at login), each with the command that does it.
 
+In the [Sashko](https://sashko.strtp.org) app these commands are links, and so are the commands
+in the tour (`sashko start`): click one and it runs in the same tab. A command that still needs a
+name, like `dlo <name>`, is typed for you to finish. Sashko asks first for one that uses sudo or
+can lose data. Sashko says it is there with `LC_TERMINAL=Sashko`, which SSH servers accept by
+default (`AcceptEnv LANG LC_*`); other terminals see plain text.
+
 It takes about a fifth of a second. The slow checks run in the background and show at the next
 login. It appears once per login: not in `ssh host command`, not again in tmux or after `reload`.
 
