@@ -39,6 +39,18 @@ _kit_ollama() { # _kit_ollama <path> [curl options]
   shift
   curl -sS --connect-timeout 3 "$@" "$(_kit_ollama_url)/api/$what"
 }
+# Ollama's answer to one call, as JSON. A failure is reported, and the status is 1.
+_kit_ollama_call() { # _kit_ollama_call <path> [curl options]
+  local out err
+  if ! out=$(_kit_ollama "$@" 2>&1); then
+    printf 'ask: no answer from Ollama at %s. %s\n' "$(_kit_ollama_url)" "${out#curl: }" >&2
+    return 1
+  fi
+  err=$(printf '%s' "$out" | jq -r 'if type == "object" then .error // empty else "an unexpected answer" end' 2>/dev/null) ||
+    err="an answer that is not from Ollama: $(printf '%s' "$out" | head -c 80)"
+  if [ -n "$err" ]; then printf 'Ollama: %s\n' "$err" >&2; return 1; fi
+  printf '%s\n' "$out"
+}
 _kit_ollama_up() { command -v jq >/dev/null 2>&1 && _kit_ollama version -m 4 >/dev/null 2>&1; }
 _kit_ollama_help() {
   if ! command -v jq >/dev/null 2>&1; then echo "This needs jq: install it with brew or apt." >&2; return; fi
@@ -53,7 +65,9 @@ _kit_ssh_hint() {
 }
 # One line for each model: name, size, tab-separated.
 _kit_ollama_models() {
-  _kit_ollama tags | jq -r '.models // [] | sort_by(.name)[] | "\(.name)\t\(
+  local tags
+  tags=$(_kit_ollama_call tags) || return 1
+  printf '%s' "$tags" | jq -r '.models // [] | sort_by(.name)[] | "\(.name)\t\(
     if .remote_host then "runs in the cloud" elif .size >= 1e9 then "\(.size / 1e8 | round / 10) GB" else "\(.size / 1e6 | round) MB" end)"'
 }
 _kit_is_local() { # _kit_is_local <model>: does the text stay on this machine?
@@ -125,8 +139,11 @@ _kit_ask() {
   esac
   question="$*"
   [ -t 0 ] || input=$(cat)
+  if ! [ -t 0 ] && [ -z "$input" ]; then
+    if [ -z "$question" ]; then echo "ask: nothing came through the pipe, and there is no question." >&2; return 1; fi
+    echo "ask: nothing came through the pipe, so only the question goes along. Errors need 2>&1 before the |." >&2
+  fi
   if [ -z "$question" ] && [ -z "$input" ]; then
-    [ -t 0 ] || return 1
     printf 'Question: '
     IFS= read -r question
     [ -n "$question" ] || return 1
@@ -140,7 +157,11 @@ _kit_ask() {
   about="You answer one question in a terminal. Answer in one to three short sentences when that is enough. Use plain text, not Markdown, and put a command on a line of its own. The person uses $about."
 
   case $who in
-    claude | codex | gemini) ;;
+    claude | codex | gemini)
+      if ! command -v "$who" >/dev/null 2>&1; then
+        printf 'ask: %s is not installed here. Choose someone else with: ask --use\n' "$who" >&2
+        return 1
+      fi ;;
     *)
       _kit_ollama_up || { _kit_ollama_help; echo "Or choose someone else with: ask --use" >&2; return 1; }
       limit=20000 ;; # what fits in the context below
@@ -163,24 +184,35 @@ $input"
 
   if [ -t 2 ]; then dim=$'\033[2m' off=$'\033[0m'; fi
   printf '%s%s:%s\n' "$dim" "$who" "$off" >&2
-  # In a subshell, for an exit status that still says whether the answer came.
+  # The status says whether an answer came: 0 yes, 1 no, 130 after Ctrl-C.
   (
     set -o pipefail
-    _kit_ask_answer "$who" "$about" "$prompt" | _kit_ask_show
+    case $who in
+      claude | codex | gemini) _kit_ask_tool "$who" "$about" "$prompt" ;;
+      *) _kit_ask_ollama "$who" "$about" "$prompt" ;;
+    esac | _kit_ask_show
   )
 }
 
-_kit_ask_answer() { # _kit_ask_answer <who> <instructions> <prompt>
-  case $1 in
-    claude | codex | gemini) _kit_ask_tool "$@" ;;
-    *)
-      printf '%s' "$3" | jq -Rs --arg model "$1" --arg about "$2" \
-        '{model: $model, options: {num_ctx: 8192}, messages: [{role: "system", content: $about}, {role: "user", content: .}]}' |
-        _kit_ollama chat -N -d @- |
-        jq --unbuffered -rj 'if .error then "Ollama: " + .error else .message.content // "" end'
-      echo ;;
-  esac
-}
+# Streams the answer of a model in Ollama. Errors go to stderr, and the status is 1, also when the
+# connection breaks off or the answer is empty.
+_kit_ask_ollama() ( # _kit_ask_ollama <model> <instructions> <prompt>
+  set -o pipefail
+  trap 'exit 130' INT
+  printf '%s' "$3" | jq -Rs --arg model "$1" --arg about "$2" \
+    '{model: $model, options: {num_ctx: 8192}, messages: [{role: "system", content: $about}, {role: "user", content: .}]}' |
+    { _kit_ollama chat -N -d @- 2>/dev/null ||
+        printf '\n{"error": "the connection to %s broke off (curl error %s)"}\n' "$(_kit_ollama_url)" "$?"; } |
+    jq -nRrj --unbuffered '
+      foreach ((inputs | select(length > 0) | (fromjson? // {error: "an answer that is not from Ollama: \(.[0:80])"})), {end: true}) as $m (0;
+        . + ($m.message.content // "" | length);
+        if $m.error then "Ollama: \($m.error)\n" | halt_error(1)
+        elif $m.end then (if . > 0 then "\n" else "ask: the answer came back empty.\n" | halt_error(1) end)
+        else $m.message.content // "" end)' && exit 0
+  [ $? -eq 130 ] && exit 130
+  echo "Or choose someone else with: ask --use" >&2
+  exit 1
+)
 
 # Prints an answer for reading, while it arrives: lines break between words, and what Markdown is
 # left becomes colour. In a file or a pipe the answer stays as it is.
@@ -267,14 +299,19 @@ _kit_ask_tool() ( # _kit_ask_tool <tool> <instructions> <prompt>
   trap 'exit 130' INT
   mkdir "$tmp/empty" && cd "$tmp/empty" || exit 1
   unset CLAUDECODE
+  set -o pipefail
   case $1 in
-    claude) printf '%s' "$3" | command claude -p --safe-mode --tools "" --no-session-persistence --system-prompt "$2" 2>"$tmp/log" ;;
+    claude) printf '%s' "$3" | command claude -p --safe-mode --tools "" --no-session-persistence --system-prompt "$2" 2>"$tmp/log" | tee "$tmp/answer" ;;
     codex)
       printf '%s\n\n%s' "$2" "$3" | command codex exec --skip-git-repo-check --sandbox read-only -o "$tmp/answer" - >"$tmp/log" 2>&1 &&
-        cat "$tmp/answer" && echo ;;
-    gemini) printf '%s\n\n%s' "$2" "$3" | command gemini -p "" 2>"$tmp/log" ;;
-  esac && exit 0
-  printf 'ask: %s did not answer.\n' "$1" >&2
+        [ -s "$tmp/answer" ] && cat "$tmp/answer" && echo ;;
+    gemini) printf '%s\n\n%s' "$2" "$3" | command gemini -p "" 2>"$tmp/log" | tee "$tmp/answer" ;;
+  esac
+  rc=$?
+  [ $rc -eq 130 ] && exit 130
+  if [ $rc -eq 0 ] && grep -q '[^[:space:]]' "$tmp/answer" 2>/dev/null; then exit 0; fi
+  if [ $rc -eq 0 ]; then printf 'ask: the answer from %s came back empty.\n' "$1" >&2
+  else printf 'ask: %s did not answer.\n' "$1" >&2; fi
   tail -n 2 "$tmp/log" | cut -c1-300 >&2
   printf 'If you are not signed in: type %s, sign in, and ask again. Or choose someone else with: ask --use\n' \
     "$([ "$1" = codex ] && echo "codex login" || echo "$1")" >&2
@@ -288,8 +325,9 @@ if [ -n "${ZSH_VERSION:-}" ]; then alias ask='noglob _kit_ask'; else ask() { _ki
 models() {
   local list loaded row name action get="+ download a model"
   _kit_ollama_up || { _kit_ollama_help; return 1; }
-  loaded=$(_kit_ollama ps | jq -r '.models // [] | .[].name')
-  list=$(_kit_ollama_models | while IFS=$'\t' read -r name row; do
+  loaded=$(_kit_ollama_call ps | jq -r '.models // [] | .[].name') || return 1
+  list=$(_kit_ollama_models) || return 1
+  list=$(printf '%s\n' "$list" | grep . | while IFS=$'\t' read -r name row; do
     printf '%s\n' "$loaded" | grep -qxF -- "$name" && row="$row, in memory"
     printf '%-28s %s\n' "$name" "$row"
   done)
@@ -310,13 +348,13 @@ models() {
     chat) OLLAMA_HOST=$(_kit_ollama_url) ollama run "$name" ;;
     use*) _kit_ask_use "$name" ;;
     free*)
-      _kit_ollama generate -d "$(jq -n --arg m "$name" '{model: $m, keep_alive: 0}')" >/dev/null && printf '%s is out of memory.\n' "$name" ;;
+      _kit_ollama_call generate -d "$(jq -n --arg m "$name" '{model: $m, keep_alive: 0}')" >/dev/null || return 1
+      printf '%s is out of memory.\n' "$name" ;;
     delete)
       printf 'Delete %s? You would have to download it again. [y/N] ' "$name"
       read -r action
       case $action in y | Y | yes) ;; *) echo "Kept."; return 0 ;; esac
-      row=$(_kit_ollama delete -X DELETE -d "$(jq -n --arg m "$name" '{model: $m}')" | jq -r '.error // empty')
-      if [ -n "$row" ]; then printf 'Ollama: %s\n' "$row" >&2; return 1; fi
+      _kit_ollama_call delete -X DELETE -d "$(jq -n --arg m "$name" '{model: $m}')" >/dev/null || return 1
       printf 'Deleted %s.\n' "$name" ;;
   esac
 }
@@ -325,10 +363,19 @@ _kit_models_get() {
   printf 'Names are at https://ollama.com/library, for example qwen3:4b. A model needs about its size in memory.\nDownload: '
   read -r name
   [ -n "$name" ] || return 0
-  _kit_ollama pull -N -d "$(jq -n --arg m "$name" '{model: $m}')" | jq --unbuffered -rj '
-    "\r\u001b[K" + (if .error then "Ollama: " + .error
-      elif .total then "downloading: \((.completed // 0) * 100 / .total | floor)% of \(.total / 1e8 | round / 10) GB" else .status end)'
-  echo
+  (
+    set -o pipefail
+    trap 'exit 130' INT
+    { _kit_ollama pull -N -d "$(jq -n --arg m "$name" '{model: $m}')" 2>/dev/null ||
+        printf '\n{"error": "the connection to %s broke off (curl error %s)"}\n' "$(_kit_ollama_url)" "$?"; } |
+      jq -nRrj --unbuffered '
+        foreach ((inputs | select(length > 0) | (fromjson? // {error: "an answer that is not from Ollama"})), {end: true}) as $m (null;
+          if $m.status then $m.status else . end;
+          "\r\u001b[K" + if $m.error then "Ollama: \($m.error)\n" | halt_error(1)
+            elif $m.end then (if . == "success" then "Downloaded.\n" else "The download stopped before the end.\n" | halt_error(1) end)
+            elif $m.total then "downloading: \(($m.completed // 0) * 100 / $m.total | floor)% of \($m.total / 1e8 | round / 10) GB"
+            else $m.status // "" end)'
+  )
 }
 
 # --- agents

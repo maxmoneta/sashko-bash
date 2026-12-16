@@ -94,6 +94,10 @@ connected from another window.
 Answers fit your window: lines break between words, and a command stands on a line of its own, ready
 to copy. Sent to a file or another command, the answer stays as it came.
 
+When no answer comes, `ask` says why and ends with an error status, so scripts can rely on it:
+Ollama not running, a model that is not there, a connection that broke off, an empty answer, or an
+AI tool that is not signed in. The same goes for downloading, freeing and deleting in `models`.
+
 `ask` uses what you already have: a model in Ollama, or Claude Code, Codex or Gemini CLI with the
 account they are signed in to. The kit asks for no keys and stores none. The first time, you choose
 who answers, and nothing is sent before that.
