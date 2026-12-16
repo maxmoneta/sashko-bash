@@ -212,8 +212,8 @@ system's long message:
 - **What it has:** uptime, CPU load, memory and disks as bars, its addresses and Tailscale address,
   and the Docker containers that run, are unhealthy or keep restarting.
 - **What it needs:** updates waiting and how many are for security, a restart after a new kernel,
-  a new Ubuntu release, failed services, and an Oh My Zsh update (instead of its own reminder at
-  login), each with the command that does it.
+  a new Ubuntu release, failed services, a newer sashko-bash, and an Oh My Zsh update (instead of
+  its own reminder at login), each with the command that does it.
 
 It takes about a fifth of a second. The slow checks run in the background and show at the next
 login. It appears once per login: not in `ssh host command`, not again in tmux or after `reload`.
@@ -328,6 +328,13 @@ curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh |
 ### Update
 
 ```bash
+sashko update
+```
+
+It updates the kit from the copy it was installed from, and the programs it installed. The welcome
+screen says when there is a newer version, after checking once a day. The install line works too:
+
+```bash
 curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh | bash
 ```
 
@@ -417,6 +424,7 @@ or the coding agents; they are listed if you have them.
 | `venv` | Activate ./.venv in the current folder |
 | `sashko [word]` | The menu of all commands; add a word to list the matches |
 | `sashko start` | A tour of everything in the kit |
+| `sashko update` | Update the kit, and the programs it installed |
 | `helpme` / `help` | The same as sashko |
 | `theme [name]` | Switch the colours of all tools; without a name, a menu with a preview |
 | `icons [on/off]` | Prompt with or without icons, for fonts that lack them |

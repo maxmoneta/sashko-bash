@@ -162,6 +162,31 @@ _helpme_start() {
   printf '%sThe tour again: sashko start. Everything in one list: sashko all%s\n' "$dim" "$off"
 }
 
+# Updates the kit from the copy it was installed from, and the programs it installed. A Homebrew
+# install updates with brew, and one without a git copy downloads the kit again.
+_kit_update() {
+  local src
+  src=$(_kit_state source "$HOME/sashko-bash")
+  set -- --yes # zsh would not split a variable into words
+  [ -s "$HOME/.config/shell/state/tools" ] && set -- "$@" --tools
+  case $src in
+    */Cellar/*)
+      brew upgrade sashko-bash && sashko-bash --yes
+      return ;;
+  esac
+  if [ -d "$src/.git" ]; then
+    printf 'Updating %s\n' "$src"
+    git -C "$src" pull -q --ff-only || {
+      printf 'sashko update: %s has changes of its own, so git could not bring it up to date.\n' "$src" >&2
+      return 1
+    }
+    bash "$src/install.sh" "$@" || return
+  else
+    curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh | bash -s -- "$@" || return
+  fi
+  rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/sashko-bash/kit" # the welcome screen checks again
+}
+
 # The menu: fzf, where the left and right arrows turn a page, else gum, which only scrolls.
 _helpme_menu_ready() { command -v fzf >/dev/null 2>&1 || command -v gum >/dev/null 2>&1; }
 _helpme_menu() {
@@ -177,6 +202,7 @@ _helpme_menu() {
 
 helpme() {
   if [ "${1:-}" = start ]; then _helpme_start; return; fi
+  if [ "${1:-}" = update ]; then _kit_update; return; fi
   local filter want section cmd desc last="" picked
   local bold="" yellow="" cyan="" dim="" off=""
   filter=$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')

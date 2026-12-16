@@ -249,6 +249,24 @@ check_omz() {
   fi
 }
 
+# The kit itself, from the copy it was installed from: "behind <commit>" when its branch on GitHub has
+# commits that copy does not have. A copy that is ahead, with commits of its own, is current.
+SRC=$(state source "$HOME/sashko-bash")
+check_kit() {
+  local head branch remote url
+  head=$(git -C "$SRC" rev-parse HEAD 2>/dev/null) || return
+  branch=$(git -C "$SRC" rev-parse --abbrev-ref HEAD 2>/dev/null)
+  [ "$branch" = HEAD ] && branch=main
+  url=$(git -C "$SRC" config remote.origin.url) || return
+  remote=$(git ls-remote "$url" "refs/heads/$branch" 2>/dev/null | cut -f1)
+  [ -n "$remote" ] || return
+  if [ "$remote" = "$head" ] || git -C "$SRC" merge-base --is-ancestor "$remote" HEAD 2>/dev/null; then
+    echo "current $head"
+  else
+    echo "behind $head"
+  fi
+}
+
 refresh() {
   mkdir -p "$CACHE" || return
   # One refresh at a time; a lock left by a refresh that died is ignored after 10 minutes.
@@ -261,6 +279,9 @@ refresh() {
   fi
   if [ -d "$OMZ/.git" ] && [ "$(age "$CACHE/omz")" -gt 86400 ]; then
     check_omz >"$CACHE/omz.new" && [ -s "$CACHE/omz.new" ] && mv "$CACHE/omz.new" "$CACHE/omz"
+  fi
+  if [ -d "$SRC/.git" ] && [ "$(age "$CACHE/kit")" -gt 86400 ]; then
+    check_kit >"$CACHE/kit.new" && [ -s "$CACHE/kit.new" ] && mv "$CACHE/kit.new" "$CACHE/kit"
   fi
   if [ "$OS" = Darwin ]; then
     softwareupdate -l 2>/dev/null | grep -c '^\* Label:' >"$CACHE/macos.new" && mv "$CACHE/macos.new" "$CACHE/macos"
@@ -331,7 +352,8 @@ HOST=${HOST%%.*}
 if [ "$(age "$CACHE/updates")" -gt 21600 ] || updates_stale ||
   [ "$(sed -n 1p "$CACHE/cloud" 2>/dev/null)" != "$(boot_id)" ] ||
   { [ "$OS" = Darwin ] && [ "$(age "$CACHE/macos")" -gt 86400 ]; } ||
-  { [ -d "$OMZ/.git" ] && [ "$(age "$CACHE/omz")" -gt 86400 ]; }; then
+  { [ -d "$OMZ/.git" ] && [ "$(age "$CACHE/omz")" -gt 86400 ]; } ||
+  { [ -d "$SRC/.git" ] && [ "$(age "$CACHE/kit")" -gt 86400 ]; }; then
   (nohup bash "$0" --refresh </dev/null >/dev/null 2>&1 &)
 fi
 
@@ -502,6 +524,13 @@ fi
 if [ -r "$CACHE/omz" ] && read -r omz_state omz_head <"$CACHE/omz" && [ "$omz_state" = behind ] &&
   [ "$(git -C "$OMZ" rev-parse HEAD 2>/dev/null)" = "$omz_head" ]; then
   attention "${A}·${N} Oh My Zsh has an update   ${M}omz update${N}"
+fi
+# The kit: GitHub has a newer one, or the copy was updated but not installed yet.
+if [ -d "$SRC/.git" ] && kit_head=$(git -C "$SRC" rev-parse HEAD 2>/dev/null); then
+  if { [ -r "$CACHE/kit" ] && read -r kit_state kit_checked <"$CACHE/kit" && [ "$kit_state" = behind ] &&
+    [ "$kit_checked" = "$kit_head" ]; } || { [ -s "$STATE/commit" ] && [ "$(state commit "")" != "$kit_head" ]; }; then
+    attention "${A}·${N} sashko-bash has an update   ${M}sashko update${N}"
+  fi
 fi
 if [ -f /var/run/reboot-required ]; then
   # "a new kernel and 2 more", or the first package's name

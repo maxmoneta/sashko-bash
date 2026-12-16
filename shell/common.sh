@@ -159,6 +159,7 @@ if [ -n "${ZSH_VERSION:-}" ]; then alias reload='exec zsh'; else alias reload='s
 alias venv='source .venv/bin/activate'
 # helpme: Shell | sashko [word] | the menu of all commands; add a word to list the matches
 # helpme: Shell | sashko start | a tour of everything in the kit
+# helpme: Shell | sashko update | update the kit, and the programs it installed
 # helpme: Shell | helpme / help | the same as sashko
 alias help='helpme' sashko='helpme'
 # helpme: Shell | theme [name] | switch the colours of all tools; without a name, a menu with a preview

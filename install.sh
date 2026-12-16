@@ -354,6 +354,18 @@ install_kit() {
       say "Theme not applied: $KIT_QUIET"
   fi
 
+  # Where the kit came from, and which commit of it is installed: for `sashko update`, and for the
+  # welcome screen, which says when there is a newer one.
+  if [ -z "$DRY" ]; then
+    mkdir -p "$DEST/state"
+    printf '%s\n' "$KIT" >"$DEST/state/source"
+    if [ -d "$KIT/.git" ] && commit=$(git -C "$KIT" rev-parse HEAD 2>/dev/null); then
+      printf '%s\n' "$commit" >"$DEST/state/commit"
+    else
+      rm -f "$DEST/state/commit"
+    fi
+  fi
+
   missing=""
   for tool in zsh $PROGRAMS; do
     have "$tool" || missing="$missing $tool"
