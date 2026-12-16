@@ -91,6 +91,9 @@ connected from another window.
 | `models` | Your Ollama models: chat, download, free memory, delete |
 | `agents` | Pick an installed coding agent, such as Claude Code or Codex, and open it in this folder |
 
+Answers fit your window: lines break between words, and a command stands on a line of its own, ready
+to copy. Sent to a file or another command, the answer stays as it came.
+
 `ask` uses what you already have: a model in Ollama, or Claude Code, Codex or Gemini CLI with the
 account they are signed in to. The kit asks for no keys and stores none. The first time, you choose
 who answers, and nothing is sent before that.
@@ -147,7 +150,7 @@ type something that has a shorter alias, the kit tells you.
 ![A prompt with the folder and git branch, a file list with icons, and a coloured git diff](docs/prompt.png)
 
 It shows the system, user, folder, git branch and state, the language version of the project, and the
-time. The git and language sections appear only in folders that have them, and after a failed command
+time. Over SSH it adds the server's name, so you always know which machine you are typing on. The git and language sections appear only in folders that have them, and after a failed command
 the arrow turns red.
 
 ### 15 themes for all tools together

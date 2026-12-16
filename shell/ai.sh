@@ -137,7 +137,7 @@ _kit_ask() {
   fi
   if [ "$(uname)" = Darwin ]; then about="macOS $(sw_vers -productVersion 2>/dev/null), where sed, date and find are the BSD versions"
   else about=$(. /etc/os-release 2>/dev/null; printf '%s' "${PRETTY_NAME:-Linux}"); fi
-  about="You answer one question in a terminal. Be brief and use plain text, not Markdown. The person uses $about."
+  about="You answer one question in a terminal. Answer in one to three short sentences when that is enough. Use plain text, not Markdown, and put a command on a line of its own. The person uses $about."
 
   case $who in
     claude | codex | gemini) ;;
@@ -163,15 +163,101 @@ $input"
 
   if [ -t 2 ]; then dim=$'\033[2m' off=$'\033[0m'; fi
   printf '%s%s:%s\n' "$dim" "$who" "$off" >&2
-  case $who in
-    claude | codex | gemini) _kit_ask_tool "$who" "$about" "$prompt" ;;
+  # In a subshell, for an exit status that still says whether the answer came.
+  (
+    set -o pipefail
+    _kit_ask_answer "$who" "$about" "$prompt" | _kit_ask_show
+  )
+}
+
+_kit_ask_answer() { # _kit_ask_answer <who> <instructions> <prompt>
+  case $1 in
+    claude | codex | gemini) _kit_ask_tool "$@" ;;
     *)
-      printf '%s' "$prompt" | jq -Rs --arg model "$who" --arg about "$about" \
+      printf '%s' "$3" | jq -Rs --arg model "$1" --arg about "$2" \
         '{model: $model, options: {num_ctx: 8192}, messages: [{role: "system", content: $about}, {role: "user", content: .}]}' |
         _kit_ollama chat -N -d @- |
         jq --unbuffered -rj 'if .error then "Ollama: " + .error else .message.content // "" end'
       echo ;;
   esac
+}
+
+# Prints an answer for reading, while it arrives: lines break between words, and what Markdown is
+# left becomes colour. In a file or a pipe the answer stays as it is.
+_kit_ask_show() {
+  local columns
+  if ! [ -t 1 ] || ! perl -MEncode -e 1 >/dev/null 2>&1; then cat; return; fi
+  columns=$(stty size 2>/dev/null </dev/tty | cut -d' ' -f2)
+  KIT_COLUMNS=${columns:-80} perl -CO -MEncode -e '
+    use strict;
+    my $width = $ENV{KIT_COLUMNS} || 80;
+    $width = 80 if $width < 20;
+    $width = 100 if $width > 100;
+    my ($bold, $cyan, $off) = ("\e[1m", "\e[36m", "\e[0m");
+    my ($gap, $word, $first) = ("", "", 1);           # spaces and the word being read
+    my ($col, $hang) = (0, 0);                         # where we are, and where a broken line goes on
+    my ($fence, $raw, $head, $strong, $code, $skip) = (0) x 6;
+    $| = 1;
+
+    sub style { $off . ($strong || $head ? $bold : "") . ($code ? $cyan : "") }
+    sub size { my $t = shift; length($t) + (() = $t =~ /\p{East_Asian_Width=Wide}/g) }
+    sub end_word {
+      return if $word eq "";
+      if ($first) {
+        $first = 0;
+        $gap =~ s/\t/    /g;
+        if ($word =~ /^(```|~~~)/) { $fence = !$fence; $skip = 1; $word = $gap = ""; return }
+        if ($fence) { $raw = 1; print $cyan, $gap, $word; $word = $gap = ""; return }
+        if ($word =~ /^\|/) { $raw = 1; print $gap, $word; $word = $gap = ""; return }
+        if ($word =~ /^#{2,6}$/) { $head = 1; print $bold; $word = $gap = ""; $first = 2; return }
+        $hang = length $gap;
+        $hang = 0 if $hang > $width / 2;
+        $word = "-" if $word eq "*" || $word eq "+";
+        $hang += length($word) + 1 if $word =~ /^(-|\x{2022}|\d+[.)])$/;
+      }
+      # Markers become styles; what is inside `code` is left alone.
+      my ($shown, $plain) = ("", "");
+      my @parts = split /(`+|\*\*)/, $word;
+      for my $i (0 .. $#parts) {
+        my $part = $parts[$i];
+        # Not every ** is bold: src/**/*.js
+        my $opens = $plain !~ /\w$/ && (($parts[$i + 1] // "") . ($parts[$i + 2] // "")) =~ /^["(\w`]/;
+        if ($part =~ /^`/) { $code = !$code; $shown .= style() }
+        elsif ($part eq "**" && !$code && ($strong || $opens)) { $strong = !$strong; $shown .= style() }
+        else { $shown .= $part; $plain .= $part }
+      }
+      my $n = size($plain);
+      if ($col && $col + length($gap) + $n > $width) { print "\n", " " x $hang; $col = $hang }
+      else { print $gap; $col += length $gap }
+      print $shown;
+      $col += $n;
+      $word = $gap = "";
+    }
+    sub end_line {
+      end_word();
+      print $off if $raw || $head || $strong || $code;
+      print "\n" unless $skip;
+      ($gap, $word, $first, $col, $hang) = ("", "", 1, 0, 0);
+      $raw = $head = $strong = $code = $skip = 0;
+    }
+    my ($bytes, $started) = ("", 0);
+    while (sysread STDIN, $bytes, 4096, length $bytes) {
+      my $text = decode("UTF-8", $bytes, Encode::FB_QUIET);       # keeps half a character for later
+      if (length $bytes > 8) { $text .= decode("UTF-8", $bytes); $bytes = "" }
+      $text =~ tr/\x{2011}\x{202f}\x{a0}/-  /;                     # or a copied command would not work
+      $text =~ s/[\x00-\x08\x0b-\x1f\x7f-\x9f]//g;
+      for my $c (split //, $text) {
+        next if !$started && $c =~ /\s/;
+        $started = 1;
+        if ($c eq "\n") { end_line() }
+        elsif ($skip) { }
+        elsif ($raw) { print $c }
+        elsif ($c =~ /\s/) { end_word(); $gap .= $c unless $skip || $raw || $first == 2; print $c if $raw; $first = 0 if $first == 2 }
+        else { $word .= $c }
+      }
+    }
+    end_line() if $col || $word ne "" || $raw;
+  '
 }
 
 # The tools run in an empty folder and without permission to change anything, so they only answer.

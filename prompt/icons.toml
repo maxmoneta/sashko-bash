@@ -9,6 +9,8 @@ format = """
 [](color_orange)\
 $os\
 $username\
+$hostname\
+[ ](bg:color_orange)\
 [](bg:color_yellow fg:color_orange)\
 $directory\
 ([](fg:prev_bg bg:color_aqua)$git_branch$git_status)\
@@ -51,7 +53,13 @@ Pop = ""
 show_always = true
 style_user = "bg:color_orange fg:color_on"
 style_root = "bg:color_orange fg:color_on"
-format = '[ $user ]($style)'
+format = '[ $user]($style)'
+
+# Only over SSH, so that you see which machine you are on.
+[hostname]
+ssh_only = true
+style = "bg:color_orange fg:color_on"
+format = '[@$hostname]($style)'
 
 [directory]
 style = "fg:color_on bg:color_yellow"
