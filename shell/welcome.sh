@@ -28,6 +28,18 @@ age() {
   if [ "$OS" = Darwin ]; then t=$(stat -f %m "$1" 2>/dev/null); else t=$(stat -c %Y "$1" 2>/dev/null); fi
   [ -n "$t" ] && echo $(($(date +%s) - t)) || echo 999999999
 }
+
+# Whether the saved update count is older than the last change to the installed packages or to the
+# package lists: an upgrade or an apt update since then makes the count wrong.
+updates_stale() {
+  local f saved
+  [ -f /var/lib/update-notifier/updates-available ] && return 1 # Ubuntu keeps its own count then
+  saved=$(age "$CACHE/updates")
+  for f in /var/lib/dpkg/status /var/lib/apt/lists /var/lib/rpm /lib/apk/db/installed; do
+    [ -e "$f" ] && [ "$(age "$f")" -lt "$saved" ] && return 0
+  done
+  return 1
+}
 # 3 min, 5 h, 12 days
 ago() {
   local s=$1
@@ -316,7 +328,8 @@ HOST=$(hostname -s 2>/dev/null || hostname)
 HOST=${HOST%%.*}
 
 # Start the slow checks for next time, without waiting for them.
-if [ "$(age "$CACHE/updates")" -gt 21600 ] || [ "$(sed -n 1p "$CACHE/cloud" 2>/dev/null)" != "$(boot_id)" ] ||
+if [ "$(age "$CACHE/updates")" -gt 21600 ] || updates_stale ||
+  [ "$(sed -n 1p "$CACHE/cloud" 2>/dev/null)" != "$(boot_id)" ] ||
   { [ "$OS" = Darwin ] && [ "$(age "$CACHE/macos")" -gt 86400 ]; } ||
   { [ -d "$OMZ/.git" ] && [ "$(age "$CACHE/omz")" -gt 86400 ]; }; then
   (nohup bash "$0" --refresh </dev/null >/dev/null 2>&1 &)
@@ -465,7 +478,7 @@ if [ -f /var/lib/update-notifier/updates-available ]; then
 $(awk '/updates can be applied immediately/{n=$1} /standard security update/{s=$1} END{ print n+0, s+0 }' /var/lib/update-notifier/updates-available)
 EOF
   how="sudo apt upgrade"
-elif [ -s "$CACHE/updates" ]; then
+elif [ -s "$CACHE/updates" ] && ! updates_stale; then
   read -r n s how <"$CACHE/updates"
 else
   n=checking
