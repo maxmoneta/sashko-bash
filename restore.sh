@@ -21,6 +21,19 @@ fi
 
 echo "Restoring $BACKUP"
 while read -r kind path; do
+  # A terminal setting in dconf: "dconf <key> <old value>", without a value when it was not set.
+  if [ "$kind" = dconf ]; then
+    key=${path%% *}
+    value=${path#"$key"}
+    value=${value# }
+    export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}
+    if if [ -n "$value" ]; then dconf write "$key" "$value"; else dconf reset "$key"; fi 2>/dev/null; then
+      echo "  put back  $key"
+    else
+      echo "  could not put back $key, which was ${value:-not set}"
+    fi
+    continue
+  fi
   if [ -e "$HOME/$path" ]; then
     mkdir -p "$BACKUP/removed/$(dirname "$path")"
     mv "$HOME/$path" "$BACKUP/removed/$path"

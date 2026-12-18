@@ -143,6 +143,20 @@ guide_icons() {
   if [ "$CHOICE" = 1 ]; then ICONS=on; return; fi
   ICONS=off
   echo
+  # Here, at the computer itself, the kit can install the font and often choose it too.
+  if [ -z "${SSH_CONNECTION:-}" ] && font_here; then
+    text "The kit can install the font they need, the $FONT_NAME."
+    menu 1 "Install the font and show the pictures" "No pictures"
+    if [ "$CHOICE" = 1 ]; then
+      FONT=1 ICONS=on
+      if [ -z "$(term_fonts)" ] && ! { [ "$(uname)" = Darwin ] && [ "${TERM_PROGRAM:-}" = ghostty ]; }; then
+        echo
+        text "After the install, choose \"$FONT_NAME\" in your terminal's settings."
+      fi
+      return 0
+    fi
+    echo
+  fi
   text "Fine, you get the same prompt without pictures. To have them later:"
   row "1. On your computer" "install the JetBrainsMono Nerd Font from nerdfonts.com"
   row "2. In its terminal" "choose that font in the settings"
@@ -235,6 +249,8 @@ guide_plan() {
   has '~/\.gitconfig' && row "Add a line" "~/.gitconfig, for the diff colours"
   has '~/\.config/(shell|btop)/|~/\.atuin|Application Support|theme:|icons:' &&
     row "Add or update" "the kit's files and your choices in ~/.config/shell"
+  has "^  add +$FONT_NAME" && row "Install" "the $FONT_NAME, for the pictures in the prompt"
+  has '^  set +the font of' && row "Change" "your terminal's font to it; restore.sh puts the old one back"
   n=$(printf '%s\n' "$plan" | sed -n '/^Tools:/,/^Plugins:/p' | grep -c '^  add ' || true)
   [ "$n" -gt 0 ] && row "Install" "$n programs"
   has '\.oh-my-zsh' && row "Download" "Oh My Zsh and its plugins to ~/.oh-my-zsh"
