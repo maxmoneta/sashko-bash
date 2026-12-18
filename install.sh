@@ -4,8 +4,9 @@
 #
 #   ./install.sh             explains and asks first; without a terminal it is the same as --yes
 #   ./install.sh --yes       back up, then install, without questions
-#   ./install.sh --tools     the same, and install missing programs
-#   ./install.sh --dry-run   show what would change; can be combined with --tools
+#   ./install.sh --tools     the same, and install missing programs, and the icon font (as --font)
+#   ./install.sh --font      the same as --yes, and the icon font, on a computer with a screen
+#   ./install.sh --dry-run   show what would change; can be combined with --tools and --font
 #   ./restore.sh             put the files back as they were before the last install
 #
 # Programs go in ~/.local/bin on Linux, and come from Homebrew on macOS.
@@ -15,6 +16,7 @@ set -euo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
 DRY=""
 TOOLS=""
+FONT=""
 THEME=""   # a theme name, on or off, and 1: the answers from the guide
 ICONS=""
 CARRY=""
@@ -23,9 +25,10 @@ GUIDE=""
 for arg in "$@"; do
   case $arg in
     --dry-run) DRY=1 ;;
-    --tools) TOOLS=1 ;;
+    --tools) TOOLS=1 FONT=1 ;;
+    --font) FONT=1 ;;
     --yes) ;;
-    *) sed -n '2,14p' "$0"; exit 2 ;;
+    *) sed -n '2,16p' "$0"; exit 2 ;;
   esac
 done
 
@@ -212,7 +215,133 @@ install_tool() { # install_tool <name> <sha256> <url>
   cat "$WORK/tools" >"$DEST/state/tools"
 }
 
+# The icon font goes on a computer with a screen, where the terminal window is: a Mac, or a Linux
+# with a desktop. Servers get none: over SSH, the font of the computer in front of you counts.
+FONT_NAME="JetBrainsMono Nerd Font"
+font_here() {
+  local f
+  [ "$(uname)" = Darwin ] && return 0
+  command -v fc-list >/dev/null || return 1
+  for f in /usr/share/xsessions/*.desktop /usr/share/wayland-sessions/*.desktop; do
+    [ -e "$f" ] && return 0
+  done
+  return 1
+}
+
+has_font() { # in a dry run, a font that would be installed counts as present
+  case " $PLANNED " in *" font "*) return 0 ;; esac
+  # grep reads to the end: with -q it would stop early, and with pipefail the list's broken pipe
+  # would count as no font.
+  if [ "$(uname)" = Darwin ]; then
+    ls "$HOME/Library/Fonts" /Library/Fonts 2>/dev/null | grep -iE '^JetBrainsMono(NL)?NerdFont' >/dev/null
+  else
+    fc-list : family 2>/dev/null | grep -F "$FONT_NAME" >/dev/null
+  fi
+}
+
+# On Linux, from tools.txt into ~/.local/share/fonts, for this user only.
+font_download() {
+  local dir=.local/share/fonts/JetBrainsMonoNerdFont tmp sha url
+  read -r _ _ sha url <<<"$(grep -E '^font ' "$KIT/tools.txt")"
+  if ! command -v curl >/dev/null || ! command -v xz >/dev/null; then
+    say "          needs curl and xz"; FAILED="$FAILED font"; return
+  fi
+  [ -n "$WORK" ] || WORK=$(mktemp -d)
+  tmp="$WORK/font"
+  mkdir -p "$tmp/out"
+  if ! curl -fsSL --proto '=https' --retry 2 -o "$tmp/font.tar.xz" "$url"; then
+    say "          could not download it"; FAILED="$FAILED font"; return
+  fi
+  if ! printf '%s  %s\n' "$sha" "$tmp/font.tar.xz" | sha256sum -c --status; then
+    say "          wrong checksum, not installed"; FAILED="$FAILED font"; return
+  fi
+  if ! tar -xJf "$tmp/font.tar.xz" -C "$tmp/out" 2>/dev/null; then
+    say "          could not unpack it"; FAILED="$FAILED font"; return
+  fi
+  backup "$dir"
+  rm -rf "${HOME:?}/$dir"
+  mkdir -p "$HOME/$dir"
+  find "$tmp/out" -type f -name '*.ttf' -exec cp {} "$HOME/$dir/" \;
+  fc-cache -f "$HOME/$dir" >/dev/null 2>&1 || true
+  has_font || { say "          installed, but the system does not see it"; FAILED="$FAILED font"; }
+}
+
+# GNOME Terminal and Ptyxis, Ubuntu's terminals, keep their font in dconf, so the kit can choose
+# the icon font there. Only a font without icons is replaced; restore.sh puts the old one back.
+term_dconf() { DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus} "$@"; }
+term_fonts() { # lines of: <terminal> <font key> <use-system-font key>
+  local id
+  [ "$(uname)" = Linux ] && command -v dconf >/dev/null || return 0
+  [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || [ -S "/run/user/$(id -u)/bus" ] || return 0
+  if command -v gnome-terminal >/dev/null; then
+    id=$(term_dconf dconf read /org/gnome/terminal/legacy/profiles:/default 2>/dev/null | tr -d "'")
+    # Until a profile is changed in the settings, GNOME Terminal uses its built-in one.
+    [ -n "$id" ] || id=b1dcc9dd-5262-4d8d-a863-c897e6d979b9
+    echo "GNOME-Terminal /org/gnome/terminal/legacy/profiles:/:$id/font /org/gnome/terminal/legacy/profiles:/:$id/use-system-font"
+  fi
+  if command -v ptyxis >/dev/null; then
+    echo "Ptyxis /org/gnome/Ptyxis/font-name /org/gnome/Ptyxis/use-system-font"
+  fi
+}
+
+backup_dconf() { # backup_dconf <key> <value now, empty when not set>
+  mkdir -p "$BACKUP"
+  grep -q "^dconf $1\( \|$\)" "$BACKUP/manifest" 2>/dev/null && return
+  printf 'dconf %s %s\n' "$1" "$2" >>"$BACKUP/manifest"
+}
+
+terminal_font() {
+  local app key syskey old oldsys font size
+  while read -r app key syskey; do
+    [ -n "$app" ] || continue
+    old=$(term_dconf dconf read "$key" 2>/dev/null || true)
+    oldsys=$(term_dconf dconf read "$syskey" 2>/dev/null || true)
+    if [ "$oldsys" = false ] && [ -n "$old" ]; then
+      font=$old
+    else # the system's monospace font, which both use until told otherwise
+      font=$(term_dconf gsettings get org.gnome.desktop.interface monospace-font-name 2>/dev/null || echo "'Monospace 11'")
+    fi
+    case $font in *"Nerd Font"*) continue ;; esac
+    size=$(printf '%s\n' "$font" | tr -d "'" | awk '{print $NF}')
+    case $size in "" | *[!0-9.]*) size=11 ;; esac
+    say "  set     the font of ${app/-/ } to $FONT_NAME Mono $size (was $(printf '%s' "$font" | tr -d "'"))"
+    CHANGED=$((CHANGED + 1))
+    [ -n "$DRY" ] && continue
+    backup_dconf "$key" "$old"
+    backup_dconf "$syskey" "$oldsys"
+    if ! { term_dconf dconf write "$key" "'$FONT_NAME Mono $size'" && term_dconf dconf write "$syskey" false; }; then
+      say "          could not change it; choose $FONT_NAME Mono in its settings"
+    fi
+  done <<<"$(term_fonts)"
+}
+
+install_font() {
+  if ! has_font; then
+    say "  add     $FONT_NAME"
+    CHANGED=$((CHANGED + 1))
+    if [ -n "$DRY" ]; then
+      PLANNED="$PLANNED font"
+    elif [ "$(uname)" = Darwin ]; then
+      if ! command -v brew >/dev/null; then
+        say "          needs Homebrew, see https://brew.sh"; FAILED="$FAILED font"
+      else
+        brew install --cask font-jetbrains-mono-nerd-font || say "  Homebrew reported a problem, see above"
+        has_font || FAILED="$FAILED font"
+      fi
+    else
+      font_download
+    fi
+  fi
+  has_font && terminal_font
+  return 0
+}
+
 install_kit() {
+  if [ -n "$FONT" ] && font_here; then
+    say "Font:"
+    install_font
+  fi
+
   if [ -n "$TOOLS" ]; then
     say "Tools:"
     if [ "$(uname)" = Darwin ]; then

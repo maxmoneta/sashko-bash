@@ -297,8 +297,9 @@ they go in `~/.local/bin`, and need no password. On a Linux without `apt`, such 
 
 The installer explains each step and asks before it changes anything:
 
-1. **A few questions**, answered with the arrow keys: whether your font has icons, which colours you
-   like, whether to install the programs, and which of your own settings to keep.
+1. **A few questions**, answered with the arrow keys: whether your font has icons (if not, it can
+   install one), which colours you like, whether to install the programs, and which of your own
+   settings to keep.
 2. **Your OK.** You see what will change and can list every file. Nothing in your setup is replaced
    before you say yes. On a new Ubuntu it first asks to install `zsh`, `git`, `curl`, `unzip` and
    `tmux` with `sudo`.
@@ -309,15 +310,25 @@ Terminals that were already open keep the old setup. Open a new one, or type `ex
 
 ### The icon font
 
-The prompt shows small icons, which need a [Nerd Font](https://www.nerdfonts.com). Install it on the
-computer you sit at, not on servers, and choose "JetBrainsMono Nerd Font" in your terminal's settings:
+The prompt shows small icons, which need a [Nerd Font](https://www.nerdfonts.com) in the terminal
+of the computer you sit at. When the installer asks and you see boxes instead of icons, it offers to
+install the JetBrainsMono Nerd Font there:
+
+- **On a Mac** it comes from Homebrew. Ghostty uses it by itself; in other terminals, choose
+  "JetBrainsMono Nerd Font" in the settings.
+- **On a Linux desktop**, such as Ubuntu, it goes in `~/.local/share/fonts`, for your user only,
+  pinned and checked like the programs. GNOME Terminal and Ptyxis are switched to it, at the size
+  you had; `restore.sh` puts your old font back.
+
+Servers get no font: over SSH, the icons come from the font of the computer in front of you. To
+install it without the questions, or later:
 
 ```bash
-brew install --cask font-jetbrains-mono-nerd-font
+~/sashko-bash/install.sh --font
 ```
 
-Without the font, answer "No" when the installer asks about icons, or type `icons off` later. The
-prompt then shows the same information without them.
+Without the font, answer "No pictures", or type `icons off` later. The prompt then shows the same
+information without them.
 
 ### Servers and scripts
 
@@ -330,7 +341,8 @@ curl -fsSL https://raw.githubusercontent.com/strtp-org/sashko-bash/main/get.sh |
 | Option | What it does |
 |---|---|
 | `--yes` | Installs the kit and lists the programs that are missing |
-| `--tools` | Installs the missing programs too |
+| `--tools` | Installs the missing programs too, and on a computer with a screen the icon font |
+| `--font` | Installs the icon font, on a Mac or a Linux desktop; servers are skipped |
 | `--dry-run` | Shows what would change; add `--tools` to include the programs |
 
 ### Update
